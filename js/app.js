@@ -27,6 +27,7 @@ const MISS_YT=[{nome:'Trova il battito',liv:0,vel:1},{nome:'Il cuore, piano',liv
 function voce(id){
   const e=ESERCIZI.find(x=>x.id===id);if(e)return {...e,tipo:'es',num:4,miss:MISS_ES,sotto:'Esercizio'};
   const b=BRANI.find(x=>x.id===id);if(b)return {...b,tipo:'brano',miss:MISSIONI,sotto:`${b.bpm} battiti al minuto`};
+  const p=POP.find(x=>x.id===id);if(p)return {...p,tipo:'pop',num:4,col:COL_POP[POP.indexOf(p)%6],miss:p.soloKS?MISS_POP.slice(0,2):MISS_POP,sotto:`${p.art}, ${p.var?'circa ':''}${p.bpm} battiti al minuto`};
   const m=S.mie.find(x=>x.id===id);if(m)return {...m,num:4,miss:m.tipo==='yt'?MISS_YT:MISS_MIE,col:m.col||'#8f5bff',sotto:m.tipo==='yt'?'Da YouTube':`${Math.round(m.bpm)} battiti al minuto`};
 }
 function battito(da,a,num){const N=[];for(let b=da*num;b<a*num;b++)N.push({t:b,p:'K',h:''});return N;}
@@ -35,13 +36,14 @@ async function prepara(v,o){       // o: {liv,vel,da,a,meta,forte}
   const vel=o.vel;let bat,note,mus=null,tempo,sez,fonte;
   if(v.tipo==='es'){const m=musicaEs(v);bat=m.bat;mus=m.ev;note=partituraEs(v);tempo=tempoFisso(v.bpm);sez=[{da:0,a:bat}];fonte=()=>new FonteSintesi(vel);}
   else if(v.tipo==='brano'){const m=musica(v);bat=m.bat;mus=m.ev;sez=sezioniBrano(v,bat);note=partitura({liv:Math.max(1,o.liv),num:v.num,bat,sez,ottavi:true});tempo=tempoFisso(v.bpm);fonte=()=>new FonteSintesi(vel);}
+  else if(v.tipo==='pop'){const D=preparaPop(v,o);bat=D.bat;mus=D.ev;sez=D.sez;note=D.note;tempo=tempoFisso(v.bpm);fonte=()=>new FonteSintesi(vel);}
   else if(v.tipo==='mia'){const d=await Archivio.prendi(v.id);if(!d)return null;const R=d.R;bat=R.bat;sez=R.sez;note=partitura({liv:Math.max(1,o.liv),num:4,bat,sez,ottavi:R.ottavi});tempo=tempoLista(R.T,R.ph);const cmd=Lettore.di(d);fonte=()=>new FonteEsterna(vel,cmd);}
-  else{const t=60/v.bpm;bat=Math.max(4,Math.floor((v.dur-v.fase-2)/t/4));sez=[];for(let i=0;i<bat;i+=8)sez.push({da:i,a:Math.min(bat,i+8)});note=partitura({liv:Math.max(1,o.liv),num:4,bat,sez,ottavi:v.bpm<=126});tempo={sec:b=>v.fase+b*t,batt:s=>(s-v.fase)/t};fonte=()=>new FonteEsterna(vel,Tubo.cmd());}
+  else{const t=60/v.bpm;bat=Math.max(4,Math.floor((v.dur-v.fase-2)/t/4));sez=[];for(let i=0;i<bat;i+=8)sez.push({da:i,a:Math.min(bat,i+8)});note=partitura({liv:Math.max(1,o.liv),num:4,bat,sez,ottavi:v.bpm<=126});let fa=v.fase;tempo={sec:b=>fa+b*t,batt:s=>(s-fa)/t,scivola:d=>{fa+=d;if(GIOCO&&GIOCO.P)for(const n of GIOCO.P.note)if(!n.q)n.s=fa+n.b*t;}};fonte=()=>new FonteEsterna(vel,Tubo.cmd());}
   let da=o.da||(v.tipo==='yt'?1:0),a=o.a||bat;
   if(o.meta)a=sez[Math.ceil(sez.length/2)-1].a;
   if(o.forte&&bat>20){const d=await Archivio.prendi(v.id),E=d.R.energia;let m=-1;for(let i=0;i+16<=bat;i+=4){let s=0;for(let k=i;k<i+16;k++)s+=E[k];const c=sez.filter(z=>z.calma&&z.da<i+16&&z.a>i).length;s-=c*6;if(s>m){m=s;da=i;}}a=da+16;}
   if(o.liv===0)note=battito(da,a,v.num);
-  return {note,musica:mus,tempo,num:v.num,da,a,vel,fonte,bat,sez};
+  return {note,musica:mus,tempo,num:v.num,da,a,vel,fonte,bat,sez,segue:v.tipo==='yt'};
 }
 // un solo lettore audio: l'iPhone vuole che sia sempre lo stesso, sbloccato da un tocco
 const Lettore={
@@ -52,7 +54,7 @@ const Lettore={
 };
 
 // ── progressi ──
-const totStelle=()=>TAPPE.flatMap(t=>t.voci).reduce((s,id)=>s+(S.stelle[id]||[]).reduce((a,b)=>a+(b||0),0),0)+S.mie.reduce((s,m)=>s+(S.stelle[m.id]||[]).reduce((a,b)=>a+(b||0),0),0);
+const totStelle=()=>[...TAPPE.flatMap(t=>t.voci),...POP.map(p=>p.id)].reduce((s,id)=>s+(S.stelle[id]||[]).reduce((a,b)=>a+(b||0),0),0)+S.mie.reduce((s,m)=>s+(S.stelle[m.id]||[]).reduce((a,b)=>a+(b||0),0),0);
 const stelleDi=id=>(S.stelle[id]||[]).reduce((a,b)=>a+(b||0),0);
 const livXp=x=>{let l=1,r=x;while(r>=100+l*40){r-=100+l*40;l++;}return {l,r,su:100+l*40};};
 const GRADI=['Bacchette nuove','Batterista di camera','Batterista di quartiere','Mano di gomma','Piede di piombo','Re del garage','Rompipiatti','Macchina del ritmo','Leggenda','Leggenda vivente'];
@@ -80,12 +82,23 @@ function registra(v,m,i,e){        // dopo ogni prova: stelle, punti, medaglie
   return {xp,bonus,nuove,rec,nuovi,liv:dopo.l>pre.liv?dopo.l:0,tappa:nt>pre.tappe?TAPPE[nt-1]:null,premi:dopo.l>pre.liv?[...PELLI,...KIT,...TESTA].filter(x=>x.liv>pre.liv&&x.liv<=dopo.l):[]};
 }
 
+// ── scuola di suoni: cinque colpi per pezzo ──
+const Scuola={
+  ordine:['K','S','H','C','T'],
+  via(){this.i=0;this.s={};this.c=[];this.fino=adesso()+900;Ingresso.accendiOrecchio(e=>this.colpo(e));this.mostra();},
+  colpo(e){if(DOVE.v!=='impara'||adesso()<this.fino)return;this.c.push(e);battiPolpo($('.polpo'),this.ordine[this.i]);this.mostra();if(this.c.length>=5){this.s[this.ordine[this.i]]=Orecchio.impronta(this.c);this.avanti();}},
+  avanti(salta){this.c=[];this.i++;this.fino=adesso()+(salta?600:1300);if(this.i>=this.ordine.length){S.suoni={sr:AC.sampleRate,p:this.s};S.opz.ingresso='amp';S.opz.ritardo.amp=S.opz.ritardo.amp||0;salva();Ingresso.accendiOrecchio();jingle('livello');vai('ingressi');return;}setTimeout(()=>this.mostra(),salta?0:500);setTimeout(()=>{if(Ingresso.or)Ingresso.or.cima=0;},salta?500:1200);},
+  mostra(){const p=this.ordine[this.i],E=$('#scNome');if(!E||!p)return;E.textContent=PEZZI[p].nome;$('#scCome').textContent={K:'Cinque colpi di piede, con calma.',S:'Cinque colpi sul rullante, al centro.',H:'Cinque colpi sul charleston, con il pedale chiuso.',C:'Cinque colpi sul crash. Aspetta un attimo tra l’uno e l’altro.',T:'Cinque colpi sul tom.'}[p];$('#scPunti').innerHTML=Array.from({length:5},(_,i)=>`<i class="${i<this.c.length?'si':''}"></i>`).join('');$('#scSalta').hidden=!'CT'.includes(p);document.querySelectorAll('.polpo .pezzo').forEach(g=>g.classList.toggle('chiama',g.dataset.p===p));}
+};
+
 // ── navigazione ──
+let PER=null;                     // canzone famosa per cui si sta portando la musica
 let DOVE={v:'casa'},GIOCO=null;
 function vai(v,o={}){
   if(GIOCO&&v!=='suona'){GIOCO.chiudi();}
-  Ingresso.suColpo=null;Ingresso.livello=null;if(!['suona','ingressi','allinea','registra'].includes(v))Ingresso.chiudiMic();
+  Ingresso.suColpo=null;Ingresso.livello=null;if(!['suona','ingressi','allinea','registra','impara'].includes(v))Ingresso.chiudiMic();
   if(v!=='yt')Tubo.chiudi();
+  if(['casa','camerino','diario','suona'].includes(v)||(v==='canzoni'&&!o.err))PER=null;
   DOVE={v,...o};mostra();window.scrollTo(0,0);
 }
 function mostra(){const A=$('#app'),f=VISTE[DOVE.v];document.body.dataset.v=DOVE.v;A.innerHTML=f(DOVE);const d=DOPO[DOVE.v];d&&d(DOVE);}
@@ -98,9 +111,9 @@ const AZIONI={
   opz:(k,v)=>{S.opz[k]=v==='si'?true:v==='no'?false:isNaN(v)?v:+v;salva();const y=scrollY;mostra();scrollTo(0,y);},
   veste:(k,id)=>{S.polpo[k]=id;salva();mostra();colpo('S',0,'mano');setTimeout(()=>{battiPolpo($('.polpo'),'S');},20);},
   ingresso:async k=>{
-    if(k==='mic'){const r=await Ingresso.apriMic();if(!r.ok){S.err=r.perche==='negato'?'Serve il permesso per il microfono. Puoi darlo dalle impostazioni del browser, alla voce Microfono.':'Qui il microfono non è disponibile.';mostra();return;}}
+    if(k==='mic'||k==='amp'){const r=await Ingresso.apriMic(k);if(!r.ok){S.err=r.perche==='negato'?'Serve il permesso per il microfono. Puoi darlo dalle impostazioni del browser, alla voce Microfono.':'Qui il microfono non è disponibile.';mostra();return;}}
     else Ingresso.chiudiMic();
-    if(k==='midi'){const r=await Ingresso.collegaMidi();if(!r.ok){S.err=r.perche==='no'?'iPhone e iPad non lasciano usare il cavo MIDI alle app nel browser. Funziona con un telefono Android o un computer, con Chrome.':'Serve il permesso per usare il MIDI.';mostra();return;}}
+    if(k==='midi'){const r=await Ingresso.collegaMidi();if(!r.ok){S.err=r.perche==='no'?'Safari non legge il cavo USB della batteria. Si può provare così: collega la batteria all’iPhone con un adattatore USB e apri DrumPX dentro l’app gratuita MIDIWeb Browser, che trovi sull’App Store.':'Serve il permesso per usare il MIDI.';mostra();return;}}
     S.err='';S.opz.ingresso=k;salva();mostra();},
   finito:()=>{S.pronto=true;S.err='';salva();vai('casa');},
   nome:()=>{S.nome=($('#nome').value||'').trim().slice(0,16);salva();vai('ingressi',{primo:true});},
@@ -112,6 +125,9 @@ const AZIONI={
   azzera:()=>{S.opz.ritardo[S.opz.ingresso]=0;salva();mostra();},
   cancella:async(id,x,b)=>{b=b||x;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Sicuro? Tocca ancora';return;}S.mie=S.mie.filter(m=>m.id!==id);delete S.stelle[id];salva();await Archivio.togli(id);vai('canzoni');},
   ricomincia:b=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Cancella tutto? Tocca ancora';return;}localStorage.removeItem(CHIAVE);try{indexedDB.deleteDatabase('tumtum');}catch(e){}location.reload();},
+  porta:(v,id)=>{PER=id;if(v==='file')$('#file').click();else vai(v);},
+  impara:async()=>{const r=await Ingresso.apriMic('amp');if(!r.ok){S.err=r.perche==='negato'?'Serve il permesso per il microfono. Puoi darlo dalle impostazioni del browser, alla voce Microfono.':'Qui il microfono non è disponibile.';mostra();return;}S.err='';vai('impara');},
+  salta:()=>Scuola.avanti(true),
   file:()=>$('#file').click(),regVia:()=>Registra.via(),regStop:()=>Registra.stop(),
   fatt:f=>Controllo.cambia({fattore:f}),uno:n=>Controllo.sposta(+n),sentila:()=>Controllo.suona(),salvaCanz:()=>Controllo.salva(),
   yt:()=>Tubo.apri($('#link').value),ytTap:()=>Tubo.batti(),ytSalva:()=>Tubo.salva(),ytPlay:()=>Tubo.play()
@@ -124,7 +140,7 @@ async function suona(id,i,lib){
   ac();const v=voce(id),m=i==null?lib:v.miss[i];
   const D=await prepara(v,m);if(!D){vai('canzoni');return;}
   if(GIOCO)GIOCO.chiudi();
-  const ing=S.opz.ingresso;if(ing==='mic'&&!Ingresso.mic){const r=await Ingresso.apriMic();if(!r.ok)S.opz.ingresso='guarda';}if(ing==='midi'&&!Ingresso.midi)await Ingresso.collegaMidi();
+  const ing=S.opz.ingresso;if((ing==='mic'||ing==='amp')&&!Ingresso.mic){const r=await Ingresso.apriMic();if(!r.ok)S.opz.ingresso='guarda';}if(ing==='midi'&&!Ingresso.midi)await Ingresso.collegaMidi();
   vai('suona',{id,i,yt:v.tipo==='yt',nome:v.nome,prova:i==null?`Libero · ${Math.round(m.vel*100)}%`:m.nome});
   if(v.tipo==='yt'){try{await Tubo.crea(v.vid,'#ytGioco');}catch(e){vai('brano',{id,nota:'Il video non si apre. Controlla la connessione.'});return;}if(DOVE.v!=='suona')return;}
   GIOCO=new Gioco(v,m,i,D);await GIOCO.via();
@@ -133,9 +149,10 @@ class Gioco{
   constructor(v,m,i,D){Object.assign(this,{v,m,i,D});this.c=$('#tela');this.svg=$('.palco .polpo');this.lampo={};this.el={conta:$('#conta'),giud:$('#giud'),combo:$('#combo'),punti:$('#punti'),barra:$('#barra i')};
     Ingresso.suColpo=(p,t,f)=>this.colpo(p,t,f);
     const ar=$('.aree');if(ar)ar.addEventListener('pointerdown',e=>{const a=e.target.dataset.a;if(a){e.preventDefault();Ingresso.manda(a,e.timeStamp,1);}});
+    if(D.segue)$('#tela').addEventListener('pointerdown',e=>{this.P&&this.P.riallinea(e.timeStamp);});
     this.vis=()=>{if(document.hidden)this.pausa();};document.addEventListener('visibilitychange',this.vis);schermoAcceso(true);
   }
-  crea(){this.P=new Partita({...this.D,fonte:this.D.fonte(),ingresso:S.opz.ingresso,ritardo:S.opz.ritardo[S.opz.ingresso]||0,guida:S.opz.guida,click:S.opz.click,ogni:(k,n,q,G)=>this.evento(k,n,q,G)});this.P.lampo=this.lampo;}
+  crea(){this.P=new Partita({...this.D,fonte:this.D.fonte(),ingresso:S.opz.ingresso,ritardo:S.opz.ritardo[S.opz.ingresso]||0,guida:S.opz.guida&&S.opz.ingresso!=='amp',click:S.opz.click,ogni:(k,n,q,G)=>this.evento(k,n,q,G)});this.P.lampo=this.lampo;}
   async via(){this.crea();this.eco=0;this.suonato=0;this.tPrec=null;this.etichette();$('#velo').hidden=true;this.gira();
     try{await this.P.avvia();}catch(e){this.pausa();}}
   gira(){cancelAnimationFrame(this.raf);const f=()=>{this.raf=requestAnimationFrame(f);this.quadro();};f();}
@@ -159,7 +176,7 @@ class Gioco{
   numeri(){const P=this.P;this.el.punti.textContent=P.punti;this.el.combo.textContent=P.combo>=5?`${P.combo} di fila${P.molt()>1?' ×'+P.molt():''}`:'';this.el.combo.dataset.m=P.molt();}
   colpo(p,t,f){
     if(!this.P||this.P.stato!=='suona')return;const ing=S.opz.ingresso;
-    if(p&&(ing==='tocco'||ing==='tasti'||(ing!=='midi')))colpo(p,0,'mano',.6+.4*f);
+    if(p&&ing!=='midi'&&ing!=='amp')colpo(p,0,'mano',.6+.4*f);
     if(p){this.lampo[p]=adesso();battiPolpo(this.svg,p);}
     if(!p){const P=this.P,b=P.tempo.batt(P.fonte.pos(t));if(b<P.b0-.4){this.eco=(this.eco||0)+(Math.abs(b-Math.round(b))<.2?1:0);if(this.eco>=3)$('#eco').hidden=false;}else if(b>P.b0+8)$('#eco').hidden=true;}
     const q=this.P.colpisci(p,t);if(!p&&q)for(const n of this.P.note)if(n.quando===t)battiPolpo(this.svg,n.p);

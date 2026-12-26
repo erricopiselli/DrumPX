@@ -28,7 +28,7 @@ class FonteEsterna{               // un file audio o un video: si legge il suo o
   quando(pos){return this.fermo?1e9:ac().currentTime+(pos-this.pos())/this.vel;}
   ferma(){this.viva=false;clearTimeout(this.att);this.c.pausa();taglia();}
 }
-const FINESTRE={tocco:[.075,.15],tasti:[.075,.15],midi:[.065,.14],mic:[.085,.17],guarda:[0,.15]};
+const FINESTRE={tocco:[.075,.15],tasti:[.075,.15],midi:[.065,.14],mic:[.085,.17],amp:[.085,.17],guarda:[0,.15]};
 class Partita{
   constructor(o){                 // {note,musica,tempo,num,da,a,vel,fonte,ingresso,ritardo,guida,click,ogni}
     Object.assign(this,o);const F=FINESTRE[o.ingresso]||FINESTRE.tocco;this.fp=F[0];this.fb=F[1];this.gioca=o.ingresso!=='guarda';
@@ -63,10 +63,15 @@ class Partita{
     if(this.stato!=='suona'||!this.gioca)return null;
     const pos=this.fonte.pos(perf);let m=null,md=9;
     for(let i=this.il;i<this.note.length;i++){const n=this.note[i],d=(pos-n.s)/this.vel-(this.ritardo||0);if(d<-this.fb)break;if(n.q||(p&&n.p!==p))continue;if(Math.abs(d)<=this.fb&&Math.abs(d)<Math.abs(md)){m=n;md=d;}}
-    if(!m){if(pos>this.tempo.sec(this.b0)-.3)this.extra++;return null;}
+    if(!m){if(pos>this.tempo.sec(this.b0)-.3&&(this.ingresso!=='amp'||p==='K'||p==='S'))this.extra++;return null;}
     const q=Math.abs(md)<=this.fp?'perfetto':'bene',G=p?[m]:this.note.filter(n=>!n.q&&Math.abs(n.s-m.s)<.03);
     for(const n of G){n.q=q;n.d=md;n.quando=perf;this.combo++;q==='perfetto'?this.ok++:this.bene++;this.punti+=(q==='perfetto'?100:60)*this.molt();}
-    this.max=Math.max(this.max,this.combo);this.ultimi={q,d:md,quando:perf,p:m.p};this.ogni&&this.ogni('colpo',m,q,G);return q;
+    this.max=Math.max(this.max,this.combo);
+    // con un video la partitura segue piano piano chi suona: le registrazioni vere non sono mai a metronomo
+    if(this.segue){const D=this.sc=(this.sc||[]).concat(md).slice(-6);if(D.length===6){const o=D.slice().sort((a,b)=>a-b);if(o[4]-o[1]<.06)this.tempo.scivola((o[2]+o[3])/2*.12*this.vel);}}this.ultimi={q,d:md,quando:perf,p:m.p};this.ogni&&this.ogni('colpo',m,q,G);return q;
+  }
+  riallinea(perf=adesso()){       // un tocco sulla partitura: "il battito è adesso"
+    if(!this.tempo.scivola||this.stato!=='suona')return;const pos=this.fonte.pos(perf),b=Math.round(this.tempo.batt(pos));this.tempo.scivola((pos-this.tempo.sec(b))*.7);
   }
   molt(){return Math.min(4,1+Math.floor(this.combo/10));}
   pausa(){if(this.stato!=='suona')return;this.qui=this.fonte.pos();this.stato='pausa';clearInterval(this.tm);this.fonte.ferma();}
@@ -76,6 +81,9 @@ class Partita{
     const N=this.note.length||1,pct=Math.max(0,Math.min(100,Math.round(100*((this.ok+.6*this.bene)/N-.3*Math.max(0,this.extra-N*.06)/N))));
     const per={};for(const n of this.note){const x=per[n.p]||(per[n.p]={n:0,ok:0});x.n++;if(n.q&&n.q!=='persa')x.ok++;}
     const D=this.note.filter(n=>n.d!=null).map(n=>n.d).sort((a,b)=>a-b),med=D.length?D[D.length>>1]:0;
-    return {pct,stelle:pct>=92?3:pct>=75?2:pct>=50?1:0,per,med,quanti:D.length,ok:this.ok,bene:this.bene,perse:N-this.ok-this.bene,extra:this.extra,punti:this.punti,combo:this.max,n:N};
+    let stelle=pct>=92?3:pct>=75?2:pct>=50?1:0;
+    // se un pezzo intero manca all'appello, le altre stelle aspettano
+    if(this.ingresso!=='mic'&&Object.values(per).some(x=>x.n>=4&&x.ok<x.n*.4))stelle=Math.min(1,stelle);
+    return {pct,stelle,per,med,quanti:D.length,ok:this.ok,bene:this.bene,perse:N-this.ok-this.bene,extra:this.extra,punti:this.punti,combo:this.max,n:N};
   }
 }

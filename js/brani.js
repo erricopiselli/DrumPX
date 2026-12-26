@@ -113,7 +113,7 @@ function partitura(o){          // {liv,num,bat,sez,ottavi}
     if(z.calma){add(0,'K');if(L>1)for(let i=0;i<n8;i+=2)add(i,'H');continue;}
     const fill=L===4&&num===4&&b===z.a-1&&z.a-z.da>=4,crash=L===4&&b===z.da&&(zi>0||b===0);
     let K=num===3?'x.....':z.mezzo?'x.......':'x...x...',S=num===3?'..x.x.':z.mezzo?'....x...':'..x...x.';
-    if(L===3&&z.g3){K=z.g3.K;S=z.g3.S;}if(L===4&&z.g4){K=z.g4.K;S=z.g4.S;}
+    if(L<3&&z.g1){K=z.g1.K;S=z.g1.S;}if(L===3&&z.g3){K=z.g3.K;S=z.g3.S;}if(L===4&&z.g4){K=z.g4.K;S=z.g4.S;}
     caselle(K,i=>{if(!(fill&&i>=4&&i!==4))add(i,'K');});
     if(fill){caselle(S,i=>{if(i<4)add(i,'S');});add(4,'S');add(5,'S');add(6,'T');add(7,'T');}else caselle(S,i=>add(i,'S'));
     if(crash)add(0,'C');

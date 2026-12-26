@@ -16,7 +16,7 @@ function pulisci(x,win){        // toglie la media locale, tiene solo i picchi, 
   let q=0;for(let i=0;i<n;i++){const a=Math.max(0,i-win),b=Math.min(n,i+win+1);o[i]=Math.max(0,x[i]-(c[b]-c[a])/(b-a));q+=o[i]*o[i];}
   q=Math.sqrt(q/n)||1;for(let i=0;i<n;i++)o[i]/=q;return o;
 }
-async function analizza(buffer,avanza){
+async function analizza(buffer,avanza,nota){   // nota: velocità attesa, se la canzone è tra quelle famose
   const dur=Math.min(buffer.duration,480),of=new OfflineAudioContext(1,Math.ceil(dur*SR),SR),src=of.createBufferSource();
   src.buffer=buffer;src.connect(of.destination);src.start();const x=(await of.startRendering()).getChannelData(0);
   const n=Math.max(0,Math.floor((x.length-FIN)/HOP)),bin=f=>Math.round(f*FIN/SR),fft=creaFFT(FIN);
@@ -38,7 +38,7 @@ async function analizza(buffer,avanza){
   const lm=Math.ceil(FRM*60/50)*4,ac_=new Float32Array(lm+2);
   for(let l=8;l<=lm+1&&l<n;l++){let s=0;for(let i=0;i+l<n;i++)s+=env[i]*env[i+l];ac_[l]=s/(n-l);}
   const at=l=>{const i=Math.floor(l),f=l-i;return i+1<=lm+1?ac_[i]*(1-f)+ac_[i+1]*f:0;};
-  let best=0,bpm=100;for(let q=58;q<=190;q+=.25){const l=FRM*60/q,v=(at(l)+.6*at(2*l)+.5*at(4*l)+.25*at(3*l))*Math.exp(-.5*Math.pow(Math.log2(q/104)/.55,2));if(v>best){best=v;bpm=q;}}
+  let best=0,bpm=100;for(let q=58;q<=190;q+=.25){const l=FRM*60/q,v=(at(l)+.6*at(2*l)+.5*at(4*l)+.25*at(3*l))*Math.exp(-.5*Math.pow(Math.log2(q/(nota||104))/(nota?.05:.55),2));if(v>best){best=v;bpm=q;}}
   avanza&&avanza(.9);await respira();
   const {beats}=battiti({env,n,bpm,dur});
   // velocità più precisa: la pendenza media dei battiti

@@ -2,6 +2,7 @@
 const COLORI=['#ff5a36','#19c3b2','#4a7dff','#ff8fc4','#8f5bff','#ffc21a'];
 const Controllo={                 // dopo l'analisi: "il battito è giusto?"
   async daFile(blob,nome,registrato){
+    const pp=POP.find(p=>p.id===PER);if(pp)nome=pp.nome;
     vai('analisi',{nome});const st=t=>{const e=$('#anStato');if(e)e.textContent=t;},pr=p=>{const e=$('#anBarra i');if(e)e.style.width=Math.round(p*100)+'%';};
     try{
       if(blob.size>90e6)throw {msg:'Il file è troppo grande. Vanno bene canzoni fino a 8 minuti.'};
@@ -9,7 +10,7 @@ const Controllo={                 // dopo l'analisi: "il battito è giusto?"
       let buf;try{buf=await new Promise((ok,no)=>{const p=ac().decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no);});}catch(e){throw {msg:'Questo file non si apre. Prova con un mp3, un m4a o un wav.'};}
       if(buf.duration<12)throw {msg:'È troppo corta: mi servono almeno 12 secondi di musica.'};
       if(buf.duration>600)throw {msg:'È troppo lunga. Vanno bene canzoni fino a 8 minuti.'};
-      st('Cerco il battito');const A=await analizza(buf,pr);if(DOVE.v!=='analisi')return;
+      st('Cerco il battito');const A=await analizza(buf,pr,pp&&pp.bpm);if(DOVE.v!=='analisi')return;
       if(!isFinite(A.bpm)||A.beats.length<16)throw {msg:'Non trovo un battito chiaro. Prova con una canzone che ha la batteria.'};
       this.A=A;this.o={fattore:1,sposta:0};this.R=ritmo(A,this.o);
       const reg=registrato?{audio:this.wav(buf),mime:'audio/wav'}:{audio:copia,mime:blob.type||'audio/mpeg'};
@@ -32,7 +33,7 @@ const Controllo={                 // dopo l'analisi: "il battito è giusto?"
     $('#sentila').textContent='Ferma';this.P.avvia().catch(()=>this.ferma());const f=()=>{if(!this.P)return;this.raf=requestAnimationFrame(f);this.P.passo();if(DOVE.v!=='controllo')this.ferma();};f();
   },
   ferma(){cancelAnimationFrame(this.raf);if(this.P){this.P.ferma();this.P=null;}},
-  async salva(){this.ferma();const d=this.d,R=this.R;d.nome=($('#titolo').value||'').trim().slice(0,40)||'La mia canzone';d.R=R;const ok=await Archivio.metti(d.id,d);S.mie.unshift({id:d.id,tipo:'mia',nome:d.nome,bpm:R.bpm,col:COLORI[S.mie.length%6],diff:difficolta(R.bpm,R)});salva();vai('brano',{id:d.id,nota:ok?'':'La memoria del telefono è piena o bloccata: questa canzone resta solo finché l’app è aperta.'});}
+  async salva(){this.ferma();const d=this.d,R=this.R;d.nome=($('#titolo').value||'').trim().slice(0,40)||'La mia canzone';d.R=R;const ok=await Archivio.metti(d.id,d);S.mie.unshift({id:d.id,tipo:'mia',nome:d.nome,bpm:R.bpm,col:COLORI[S.mie.length%6],diff:difficolta(R.bpm,R)});S.pop=S.pop||{};if(PER)S.pop[PER]=d.id;PER=null;salva();vai('brano',{id:d.id,nota:ok?'':'La memoria del telefono è piena o bloccata: questa canzone resta solo finché l’app è aperta.'});}
 };
 const difficolta=(bpm,R)=>{const k=R&&R.sez.find(z=>z.g3);const c=k?[...k.g3.K].filter((x,i)=>x==='x'&&i%2).length:0;return bpm>138||(bpm>118&&c>1)?3:bpm>104||c>0?2:1;};
 const Registra={
@@ -59,15 +60,15 @@ const Tubo={
     return new Promise((ok,no)=>{const p=new A.Player('ytbox',{videoId:vid,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{onReady:()=>{this.pl=p;this.vid=vid;ok(p);},onError:e=>no(e.data)}});});
   },
   async apri(u){const v=this.id(u);if(!v){$('#ytErr').textContent='Questo non sembra un link di YouTube.';return;}
-    $('#ytErr').textContent='Apro il video…';try{await this.crea(v,'#ytVideo');this.T=[];$('#ytErr').textContent='';$('#ytPasso').hidden=false;const d=this.pl.getVideoData&&this.pl.getVideoData();$('#titolo').value=(d&&d.title||'').slice(0,40);}
+    $('#ytErr').textContent='Apro il video…';try{await this.crea(v,'#ytVideo');this.T=[];$('#ytErr').textContent='';$('#ytPasso').hidden=false;const d=this.pl.getVideoData&&this.pl.getVideoData();const pp=POP.find(p=>p.id===PER);$('#titolo').value=(pp?pp.nome:d&&d.title||'').slice(0,40);}
     catch(e){$('#ytErr').textContent=e===101||e===150?'Chi ha caricato questo video non permette di usarlo fuori da YouTube. Prova un altro video della stessa canzone.':'Il video non si apre. Controlla la connessione o prova un altro link.';}},
   play(){this.pl&&this.pl.playVideo();},
   batti(){                          // i colpi del dito diventano una retta: battito e punto di partenza
     if(!this.pl)return;const s=this.pl.getCurrentTime();if(this.T.length&&s-this.T[this.T.length-1]>4)this.T=[];if(this.T.length&&s-this.T[this.T.length-1]<.2)return;this.T.push(s);
     const n=this.T.length,b=document.querySelectorAll('.quattro b');b.forEach((e,i)=>e.classList.toggle('on',i===(n-1)%4));
-    if(n>=8){const T=this.T,p0=(T[n-1]-T[0])/(n-1),K=T.map(t=>Math.round((t-T[0])/p0)),mk=K.reduce((a,c)=>a+c)/n,mt=T.reduce((a,c)=>a+c)/n;let u=0,d=0;for(let i=0;i<n;i++){u+=(K[i]-mk)*(T[i]-mt);d+=(K[i]-mk)**2;}const p=u/d;this.bpm=60/p;let f=mt-mk*p;while(f-4*p>0)f-=4*p;this.fase=f;}
+    if(n>=8){const T=this.T,p0=(T[n-1]-T[0])/(n-1),K=T.map(t=>Math.round((t-T[0])/p0)),mk=K.reduce((a,c)=>a+c)/n,mt=T.reduce((a,c)=>a+c)/n;let u=0,d=0;for(let i=0;i<n;i++){u+=(K[i]-mk)*(T[i]-mt);d+=(K[i]-mk)**2;}const p=u/d;this.bpm=60/p;let q=p;const pp=POP.find(x=>x.id===PER);if(pp&&!pp.var&&Math.abs(this.bpm/pp.bpm-1)<.06){q=60/pp.bpm;this.bpm=pp.bpm;}let f=mt-mk*q;while(f-4*q>0)f-=4*q;this.fase=f;}
     $('#ytN').textContent=n<16?`${n} di 16`:`${Math.round(this.bpm)} battiti al minuto`;$('#ytSalva').disabled=n<16;},
-  salva(){const dur=this.pl.getDuration()||180,m={id:'y'+this.vid+Date.now().toString(36).slice(-3),tipo:'yt',vid:this.vid,nome:($('#titolo').value||'').trim().slice(0,40)||'Video di YouTube',bpm:Math.round(this.bpm*100)/100,fase:this.fase,dur,col:COLORI[S.mie.length%6],diff:difficolta(this.bpm)};S.mie.unshift(m);salva();vai('brano',{id:m.id});},
+  salva(){const dur=this.pl.getDuration()||180,m={id:'y'+this.vid+Date.now().toString(36).slice(-3),tipo:'yt',vid:this.vid,nome:($('#titolo').value||'').trim().slice(0,40)||'Video di YouTube',bpm:Math.round(this.bpm*100)/100,fase:this.fase,dur,col:COLORI[S.mie.length%6],diff:difficolta(this.bpm)};S.mie.unshift(m);S.pop=S.pop||{};if(PER)S.pop[PER]=m.id;PER=null;salva();vai('brano',{id:m.id});},
   cmd(){return {morbido:.03,attende:true,leggi:()=>this.pl&&this.pl.getPlayerState&&this.pl.getPlayerState()===1?this.pl.getCurrentTime():null,suona:()=>{this.pl&&this.pl.playVideo();},pausa:()=>{this.pl&&this.pl.pauseVideo&&this.pl.pauseVideo();},vai:t=>{this.pl&&this.pl.seekTo(t,true);},vel:v=>{this.pl&&this.pl.setPlaybackRate(v);}};},
   chiudi(){if(this.pl){try{this.pl.destroy();}catch(e){}this.pl=null;}}
 };
