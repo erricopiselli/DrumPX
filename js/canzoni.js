@@ -5,6 +5,7 @@ const Controllo={                 // dopo l'analisi: "il battito è giusto?"
     const pp=POP.find(p=>p.id===PER);if(pp)nome=pp.nome;
     vai('analisi',{nome});const st=t=>{const e=$('#anStato');if(e)e.textContent=t;},pr=p=>{const e=$('#anBarra i');if(e)e.style.width=Math.round(p*100)+'%';};
     try{
+      const primi=await blob.slice(0,4).arrayBuffer();if(primi.byteLength===4&&Midi.e(primi)){await this.daMidi(await blob.arrayBuffer(),nome);return;}
       if(blob.size>90e6)throw {msg:'Il file è troppo grande. Vanno bene canzoni fino a 8 minuti.'};
       st('Apro la canzone');pr(.04);let ab=await blob.arrayBuffer();const copia=ab.slice(0);
       let buf;try{buf=await new Promise((ok,no)=>{const p=ac().decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no);});}catch(e){throw {msg:'Questo file non si apre. Prova con un mp3, un m4a o un wav.'};}
@@ -16,6 +17,12 @@ const Controllo={                 // dopo l'analisi: "il battito è giusto?"
       const reg=registrato?{audio:this.wav(buf),mime:'audio/wav'}:{audio:copia,mime:blob.type||'audio/mpeg'};
       this.d={id:'m'+Date.now().toString(36),nome,...reg};pr(1);vai('controllo');
     }catch(e){if(DOVE.v==='analisi')vai('canzoni',{err:e&&e.msg||'Qualcosa è andato storto con questo file. Prova con un altro.'});}
+  },
+  async daMidi(buf,nome){           // la velocità è scritta nel file: niente da controllare
+    let R;try{R=Midi.leggi(buf);}catch(e){throw e&&e.msg?e:{msg:'Questo file MIDI non si legge.'};}
+    const id='k'+Date.now().toString(36),ok=await Archivio.metti(id,{id,nome,R});
+    S.mie.unshift({id,tipo:'mid',nome,bpm:R.bpm,num:R.num,vere:!!R.vere,col:COLORI[S.mie.length%6],diff:difficolta(R.bpm,R)});S.pop=S.pop||{};if(PER)S.pop[PER]=id;PER=null;salva();
+    vai('brano',{id,nota:!R.batteria?'In questa base non c’è la traccia di batteria: uso un ritmo semplice.':ok?'':'La memoria del telefono è piena o bloccata: questa canzone resta solo finché l’app è aperta.'});
   },
   wav(b){                          // le registrazioni diventano un wav: si può saltare a ogni punto
     const k=Math.max(1,Math.round(b.sampleRate/24000)),sr=b.sampleRate/k,L=b.getChannelData(0),n=Math.floor(L.length/k),o=new DataView(new ArrayBuffer(44+n*2)),w=(p,t)=>{for(let i=0;i<t.length;i++)o.setUint8(p+i,t.charCodeAt(i));};let m=.01;const V=new Float32Array(n);
