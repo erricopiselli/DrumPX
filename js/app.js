@@ -31,7 +31,7 @@ function voce(id){
   const b=BRANI.find(x=>x.id===id);if(b)return {...b,tipo:'brano',miss:MISSIONI,sotto:`${b.art?b.art+', ':''}${b.bpm} battiti al minuto`};
   const r=RITMI.find(x=>x.id===id);if(r)return {...r,tipo:'gr',num:4,col:COL_POP[RITMI.indexOf(r)%6],miss:MISS_GR,sotto:`${r.gen}, ${r.bpm} battiti al minuto`};
   const p=POP.find(x=>x.id===id);if(p)return {...p,tipo:'pop',num:4,col:COL_POP[POP.indexOf(p)%6],miss:p.soloKS?MISS_POP.slice(0,2):MISS_POP,sotto:`${p.art}, ${p.var?'circa ':''}${p.bpm} battiti al minuto`};
-  const m=S.mie.find(x=>x.id===id);if(m)return {...m,num:m.num||4,miss:m.tipo==='grezza'?MISS_GREZZA:m.tipo==='yt'?MISS_YT:m.tipo==='mid'?(m.vere?MISS_MID:MISS_MIE):MISS_MIE,col:m.col||'#8f5bff',sotto:m.tipo==='grezza'?'Da preparare':m.tipo==='yt'?'Da YouTube':m.tipo==='mid'?`Base MIDI, ${Math.round(m.bpm)} battiti al minuto`:`${Math.round(m.bpm)} battiti al minuto`};
+  const m=S.mie.find(x=>x.id===id);if(m)return {...m,num:m.num||4,miss:m.tipo==='grezza'?MISS_GREZZA:m.tipo==='yt'?MISS_YT:m.tipo==='mid'?(m.vere?MISS_MID:MISS_MIE):MISS_MIE,col:m.col||'#8f5bff',sotto:m.tipo==='grezza'?'Da preparare':m.tipo==='yt'?(m.muta?'Da YouTube, senza batteria: il batterista sei tu':'Da YouTube'):m.tipo==='mid'?`Base MIDI, ${Math.round(m.bpm)} battiti al minuto`:`${Math.round(m.bpm)} battiti al minuto`};
 }
 function battito(da,a,num){const N=[];for(let b=da*num;b<a*num;b++)N.push({t:b,p:'K',h:''});return N;}
 // tutto quello che serve per suonare: note, musica, tempo, sorgente
@@ -117,6 +117,7 @@ const Scuola={
 };
 
 // ── navigazione ──
+let MUTA=false;                   // la base aperta è quella senza batteria
 let PER=null;                     // canzone famosa per cui si sta portando la musica
 let DOVE={v:'casa'},GIOCO=null;
 function vai(v,o={}){
@@ -152,7 +153,7 @@ const AZIONI={
   azzera:()=>{S.opz.ritardo[S.opz.ingresso]=0;salva();mostra();},
   cancella:async(id,x,b)=>{b=b||x;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Sicuro? Tocca ancora';return;}S.mie=S.mie.filter(m=>m.id!==id);delete S.stelle[id];Punto.via(id);salva();await Archivio.togli(id);vai('canzoni');},
   ricomincia:b=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Cancella tutto? Tocca ancora';return;}localStorage.removeItem(CHIAVE);try{indexedDB.deleteDatabase('tumtum');}catch(e){}location.reload();},
-  porta:(v,id)=>{PER=id;if(v==='file')$('#file').click();else vai(v);},
+  porta:(v,id,x)=>{PER=id;MUTA=x==='muta';if(v==='file')$('#file').click();else vai(v);},
   impara:async()=>{const r=await Ingresso.apriMic('amp');if(!r.ok){S.err=r.perche==='negato'?'Serve il permesso per il microfono. Puoi darlo dalle impostazioni del browser, alla voce Microfono.':'Qui il microfono non è disponibile.';mostra();return;}S.err='';vai('impara');},
   vol:(k,d)=>{const v=S.opz[k]==null?.75:S.opz[k];S.opz[k]=Math.max(0,Math.min(1,+(v+ +d).toFixed(2)));salva();volumi();const e=$('#'+k);if(e)e.style.width=S.opz[k]*100+'%';if(k==='volM')nota({v:'lead',f:660},AC.currentTime+.02,.25);else colpo('S',0,'guida');},
   ascolta:id=>Ascolta.via(id),

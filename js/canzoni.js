@@ -104,7 +104,8 @@ const Tubo={
       this.A=A;this.off=off;this.o={fattore:1,sposta:0};this.daAscolto();$('#ascStop').hidden=false;this.verifica();
     }catch(e){$('#ascStop').hidden=false;this.scegli('Non trovo un battito chiaro. Batti tu il tempo.');}
   },
-  daAscolto(){const R=ritmo(this.A,this.o);R.T=R.T.map(t=>t+this.off);this.R=this.allunga(R);},
+  // senza batteria nella base non c'è un ritmo da copiare: si usa quello della canzone
+  daAscolto(){const R=ritmo(this.A,this.o),p=MUTA&&POP.find(x=>x.id===PER);if(p){R.sez=[];for(let b=0;b<R.bat;b+=8)R.sez.push({da:b,a:Math.min(R.bat,b+8),g1:p.g,g3:p.g,g4:p.g4||p.g});}R.T=R.T.map(t=>t+this.off);this.R=this.allunga(R);},
   // la partitura arriva fino in fondo al video anche se Otto ne ha sentito solo un pezzo
   allunga(R){const d=this.pl.getDuration()||R.T[R.T.length-1],n=R.T.length,p=(R.T[n-1]-R.T[Math.max(0,n-17)])/Math.min(16,n-1);while(R.T[R.T.length-1]+p<d-1)R.T.push(R.T[R.T.length-1]+p);
     const bat=Math.max(1,Math.floor((R.T.length-R.ph)/4)),pp=POP.find(x=>x.id===PER),u=[...R.sez].reverse().find(z=>z.g3),g=u?{g3:u.g3,g4:u.g4}:pp?{g1:pp.g,g3:pp.g,g4:pp.g4||pp.g}:{};
@@ -129,7 +130,7 @@ const Tubo={
   sposta(){if(this.A){this.o.sposta=(this.o.sposta+1)%4;this.daAscolto();}else this.R.ph=(this.R.ph+1)%4;this.ult=null;},
   fattore(f){if(!this.A)return;this.o={fattore:+f,sposta:0};this.daAscolto();document.querySelectorAll('#ytMezzi .pill').forEach(e=>e.setAttribute('aria-pressed',e.dataset.fa==='ytFatt|'+f));$('#verB').textContent=`${Math.round(this.R.bpm)} battiti al minuto`;this.ult=null;},
   async salva(){const dur=this.pl.getDuration()||180,id='y'+this.vid+Date.now().toString(36).slice(-4),R=this.R;await Archivio.metti(id,{id,R});
-    S.mie.unshift({id,tipo:'yt',ris:true,vid:this.vid,nome:($('#titolo').value||'').trim().slice(0,40)||'Base di YouTube',bpm:R.bpm,dur,col:COLORI[S.mie.length%6],diff:difficolta(R.bpm,R)});S.pop=S.pop||{};if(PER)S.pop[PER]=id;PER=null;salva();vai('brano',{id});},
+    S.mie.unshift({id,tipo:'yt',ris:true,...(MUTA?{muta:true}:{}),vid:this.vid,nome:($('#titolo').value||'').trim().slice(0,40)||'Base di YouTube',bpm:R.bpm,dur,col:COLORI[S.mie.length%6],diff:difficolta(R.bpm,R)});S.pop=S.pop||{};if(PER)S.pop[PER+(MUTA?'!':'')]=id;PER=null;MUTA=false;salva();vai('brano',{id});},
   ferma(){this.smetti();cancelAnimationFrame(this.vr);},
   cmd(){return {morbido:.03,attende:true,leggi:()=>this.stato()===1?this.pl.getCurrentTime():null,suona:()=>{this.pl&&this.pl.playVideo();},pausa:()=>{this.pl&&this.pl.pauseVideo&&this.pl.pauseVideo();},// saltare o cambiare velocità prima che il video sia partito può bloccarlo: si aspetta che suoni
     vai:t=>{if([1,2,3].includes(this.stato()))this.pl.seekTo(t,true);},vel:v=>{if([1,2].includes(this.stato()))this.pl.setPlaybackRate(v);}};},
