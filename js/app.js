@@ -24,7 +24,7 @@ const MISS_MIE=[
  {nome:'Trova il battito',liv:0,vel:1,forte:true},{nome:'Il cuore, piano',liv:1,vel:.8,forte:true},{nome:'Il cuore, tutta la canzone',liv:1,vel:1},
  {nome:'Entra il charleston',liv:2,vel:.9,forte:true},{nome:'Il suo ritmo, al rallentatore',liv:3,vel:.75,forte:true},{nome:'Concerto',liv:3,vel:1},{nome:'Rockstar',liv:4,vel:1}];
 const MISS_MID=[...MISS_MIE.slice(0,6),{nome:'Come l’originale',liv:5,vel:.8},{nome:'Come l’originale, a tempo',liv:5,vel:1}];
-const MISS_YT=[{nome:'Trova il battito',liv:0,vel:1},{nome:'Il cuore, piano',liv:1,vel:.75},{nome:'Il cuore',liv:1,vel:1},{nome:'Entra il charleston',liv:2,vel:1},{nome:'Concerto',liv:3,vel:1}];
+const MISS_YT=[{nome:'Trova il battito',liv:0,vel:1},{nome:'Il cuore, piano',liv:1,vel:.75},{nome:'Il cuore',liv:1,vel:1},{nome:'Entra il charleston',liv:2,vel:1},{nome:'Concerto',liv:3,vel:1},{nome:'Rockstar',liv:4,vel:1}];
 function voce(id){
   const e=ESERCIZI.find(x=>x.id===id);if(e)return {...e,tipo:'es',num:4,miss:MISS_ES,sotto:'Esercizio'};
   const b=BRANI.find(x=>x.id===id);if(b)return {...b,tipo:'brano',miss:MISSIONI,sotto:`${b.bpm} battiti al minuto`};
@@ -42,6 +42,8 @@ async function prepara(v,o){       // o: {liv,vel,da,a,meta,forte}
   else if(v.tipo==='pop'){const D=preparaPop(v,o);bat=D.bat;mus=D.ev;sez=D.sez;note=D.note;tempo=tempoFisso(v.bpm);fonte=()=>new FonteSintesi(vel);}
   else if(v.tipo==='mid'){const d=await Archivio.prendi(v.id);if(!d)return null;const R=d.R;bat=R.bat;sez=R.sez;mus=R.ev;note=o.liv===5&&R.vere?R.vere.map(n=>({...n})):partitura({liv:Math.max(1,Math.min(4,o.liv)),num:R.num,bat,sez,ottavi:R.ottavi});tempo=Midi.tempo(R.tempi);fonte=()=>new FonteSintesi(vel);}
   else if(v.tipo==='mia'){const d=await Archivio.prendi(v.id);if(!d)return null;const R=d.R;bat=R.bat;sez=R.sez;note=partitura({liv:Math.max(1,o.liv),num:4,bat,sez,ottavi:R.ottavi});tempo=tempoLista(R.T,R.ph);const cmd=Lettore.di(d);fonte=()=>new FonteEsterna(vel,cmd);}
+  else if(v.ris){const d=await Archivio.prendi(v.id);if(!d)return null;const R=d.R,L=tempoLista(R.T,R.ph);let fa=0;bat=R.bat;sez=R.sez;note=partitura({liv:Math.max(1,o.liv),num:4,bat,sez,ottavi:R.ottavi});
+    tempo={sec:b=>L.sec(b)+fa,batt:s=>L.batt(s-fa),scivola:x=>{fa+=x;if(GIOCO&&GIOCO.P)for(const n of GIOCO.P.note)if(!n.q)n.s=L.sec(n.b)+fa;}};fonte=()=>new FonteEsterna(vel,Tubo.cmd());}
   else{const t=60/v.bpm;bat=Math.max(4,Math.floor((v.dur-v.fase-2)/t/4));sez=[];for(let i=0;i<bat;i+=8)sez.push({da:i,a:Math.min(bat,i+8)});note=partitura({liv:Math.max(1,o.liv),num:4,bat,sez,ottavi:v.bpm<=126});let fa=v.fase;tempo={sec:b=>fa+b*t,batt:s=>(s-fa)/t,scivola:d=>{fa+=d;if(GIOCO&&GIOCO.P)for(const n of GIOCO.P.note)if(!n.q)n.s=fa+n.b*t;}};fonte=()=>new FonteEsterna(vel,Tubo.cmd());}
   let da=o.da||(v.tipo==='yt'?1:0),a=o.a||bat;
   if(o.meta)a=sez[Math.ceil(sez.length/2)-1].a;
@@ -133,7 +135,7 @@ const AZIONI={
   nome:()=>{S.nome=($('#nome').value||'').trim().slice(0,16);salva();vai('ingressi',{primo:true});},
   pausa:()=>GIOCO&&GIOCO.pausa(),riprendi:()=>GIOCO&&GIOCO.riprendi(),daCapo:()=>GIOCO&&GIOCO.daCapo(),esci:()=>{const id=GIOCO&&GIOCO.v.id;vai('brano',{id});},
   vista:()=>{S.opz.vista=S.opz.vista==='corsie'?'spartito':'corsie';salva();GIOCO&&GIOCO.etichette();},
-  tasto:k=>{S.opz[k]=!S.opz[k];salva();if(GIOCO){GIOCO.P[k]=S.opz[k];GIOCO.etichette();}},
+  tasto:k=>{const c=k==='guida'&&GIOCO&&GIOCO.D.segue?'guidaV':k;S.opz[c]=!S.opz[c];salva();if(GIOCO){GIOCO.P[k]=S.opz[c];GIOCO.etichette();}},
   voto:n=>GIOCO_FINE(+n),
   allineaVia:()=>avviaAllinea(),
   azzera:()=>{S.opz.ritardo[S.opz.ingresso]=0;salva();mostra();},
@@ -146,7 +148,7 @@ const AZIONI={
   salta:()=>Scuola.avanti(true),
   file:()=>$('#file').click(),regVia:()=>Registra.via(),regStop:()=>Registra.stop(),
   fatt:f=>Controllo.cambia({fattore:f}),uno:n=>Controllo.sposta(+n),sentila:()=>Controllo.suona(),salvaCanz:()=>Controllo.salva(),
-  yt:()=>Tubo.apri($('#link').value),ytTap:()=>Tubo.batti(),ytSalva:()=>Tubo.salva(),ytPlay:()=>Tubo.play()
+yt:()=>Tubo.apri($('#link').value),ytAscolta:()=>Tubo.ascolta(),ytDito:()=>Tubo.dito(),ytBasta:()=>Tubo.capisci(),ytOk:()=>Tubo.daDito(),ytSposta:()=>Tubo.sposta(),ytFatt:f=>Tubo.fattore(f),ytRifai:()=>{cancelAnimationFrame(Tubo.vr);Tubo.pl&&Tubo.pl.pauseVideo();Tubo.scegli();},ytSalva:()=>Tubo.salva()
 };
 
 // ── la partita ──
@@ -158,7 +160,7 @@ async function suona(id,i,lib){
   if(GIOCO)GIOCO.chiudi();
   const ing=S.opz.ingresso;if((ing==='mic'||ing==='amp')&&!Ingresso.mic){const r=await Ingresso.apriMic();if(!r.ok)S.opz.ingresso='guarda';}if(ing==='midi'&&!Ingresso.midi)await Ingresso.collegaMidi();
   vai('suona',{id,i,yt:v.tipo==='yt',nome:v.nome,prova:i==null?`Libero · ${Math.round(m.vel*100)}%`:m.nome});
-  if(v.tipo==='yt'){try{await Tubo.crea(v.vid,'#ytGioco');}catch(e){vai('brano',{id,nota:'Il video non si apre. Controlla la connessione.'});return;}if(DOVE.v!=='suona')return;}
+  if(v.tipo==='yt'){try{await Tubo.crea(v.vid,'#ytGioco');}catch(e){vai('brano',{id,nota:'La base non si apre. Controlla la connessione, oppure toglila e portane un’altra.'});return;}if(DOVE.v!=='suona')return;Tubo.suErrore=()=>vai('brano',{id,nota:'YouTube non lascia più aprire questa base qui. Toglila e portane un’altra.'});}
   GIOCO=new Gioco(v,m,i,D);await GIOCO.via();
 }
 // si parte piano; ogni giro riuscito sale da solo, senza toccare il telefono: le mani tengono le bacchette
@@ -174,7 +176,7 @@ class Gioco{
     if(D.segue)$('#tela').addEventListener('pointerdown',e=>{this.P&&this.P.riallinea(e.timeStamp);});
     this.vis=()=>{if(document.hidden)this.pausa();};document.addEventListener('visibilitychange',this.vis);schermoAcceso(true);
   }
-  crea(){this.P=new Partita({...this.D,fonte:this.D.fonte(),ingresso:S.opz.ingresso,ritardo:S.opz.ritardo[S.opz.ingresso]||0,guida:S.opz.guida&&S.opz.ingresso!=='amp',click:S.opz.click,ogni:(k,n,q,G)=>this.evento(k,n,q,G)});this.P.lampo=this.lampo;}
+  crea(){this.P=new Partita({...this.D,fonte:this.D.fonte(),ingresso:S.opz.ingresso,ritardo:S.opz.ritardo[S.opz.ingresso]||0,guida:S.opz[this.D.segue?'guidaV':'guida']&&S.opz.ingresso!=='amp',click:S.opz.click,ogni:(k,n,q,G)=>this.evento(k,n,q,G)});this.P.lampo=this.lampo;}
   async via(){this.crea();this.eco=0;this.suonato=0;this.tPrec=null;this.etichette();$('#velo').hidden=true;this.gira();
     try{await this.P.avvia();}catch(e){this.pausa();}}
   gira(){cancelAnimationFrame(this.raf);const f=()=>{this.raf=requestAnimationFrame(f);this.quadro();};f();}
@@ -183,8 +185,9 @@ class Gioco{
     if(P.stato==='suona'){P.passo();if(this.tPrec)this.suonato+=Math.min(.2,(t-this.tPrec)/1000);}this.tPrec=t;
     const pos=P.stato==='suona'?P.fonte.pos():P.qui??P.adesso??P.inizio;if(P.stato==='finita'&&this.finito)return;
     (S.opz.vista==='corsie'?disegnaCorsie:disegnaSpartito)(this.c,P,pos,{mancino:S.opz.mancino});
+    if(this.D.segue){const e=$('#riall'),t=P.fonte.fermo&&P.stato==='suona'?(Tubo.stato()===-1&&adesso()-(this.v0||(this.v0=adesso()))>4000?'Appena finisce la pubblicità si parte.':'Tocca play sul video per partire.'):'Se la partitura scappa, tocca le corsie a tempo con la musica.';if(e&&e.textContent!==t)e.textContent=t;}
     const b=P.tempo.batt(pos),n=Math.floor(b)-(P.b0-P.num)+1,C=this.el.conta;
-    if(b<P.b0&&n>=1&&P.stato==='suona'){if(C.dataset.n!==String(n)){C.dataset.n=n;C.textContent=n;C.hidden=false;C.animate&&C.animate([{transform:'translate(-50%,-50%) scale(1.5)'},{transform:'translate(-50%,-50%) scale(1)'}],{duration:160});}}else if(!C.hidden){C.hidden=true;C.dataset.n='';}
+    if(b<P.b0&&n>=1&&P.stato==='suona'&&!P.fonte.fermo){if(C.dataset.n!==String(n)){C.dataset.n=n;C.textContent=n;C.hidden=false;C.animate&&C.animate([{transform:'translate(-50%,-50%) scale(1.5)'},{transform:'translate(-50%,-50%) scale(1)'}],{duration:160});}}else if(!C.hidden){C.hidden=true;C.dataset.n='';}
     this.el.barra.style.width=Math.max(0,Math.min(100,100*(b-P.b0)/(P.b1-P.b0)))+'%';
   }
   evento(k,n,q,G){
@@ -203,7 +206,7 @@ class Gioco{
     if(!p){const P=this.P,b=P.tempo.batt(P.fonte.pos(t));if(b<P.b0-.4){this.eco=(this.eco||0)+(Math.abs(b-Math.round(b))<.2?1:0);if(this.eco>=3)$('#eco').hidden=false;}else if(b>P.b0+8)$('#eco').hidden=true;}
     const q=this.P.colpisci(p,t);if(!p&&q)for(const n of this.P.note)if(n.quando===t)battiPolpo(this.svg,n.p);
   }
-  etichette(){const b=$('#bVista');if(b)b.textContent=S.opz.vista==='corsie'?'Spartito':'Corsie';for(const k of ['guida','click']){const e=$(`[data-fa="tasto|${k}"]`);if(e)e.setAttribute('aria-pressed',S.opz[k]);}}
+  etichette(){const b=$('#bVista');if(b)b.textContent=S.opz.vista==='corsie'?'Spartito':'Corsie';for(const k of ['guida','click']){const e=$(`[data-fa="tasto|${k}"]`);if(e)e.setAttribute('aria-pressed',!!S.opz[k==='guida'&&this.D.segue?'guidaV':k]);}}
   pausa(){if(!this.P||this.P.stato==='finita'){return;}this.P.pausa();$('#velo').hidden=false;}
   riprendi(){$('#velo').hidden=true;this.P.stato==='pausa'?this.P.riprendi().catch(()=>this.pausa()):this.daCapo();}
   daCapo(){this.conta();this.P.ferma();this.lampo={};this.el.punti.textContent='0';this.el.combo.textContent='';this.finito=false;this.via();}

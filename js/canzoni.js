@@ -61,21 +61,76 @@ const Registra={
 const Tubo={
   pl:null,T:[],
   id(u){const m=String(u).match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)||String(u).trim().match(/^([\w-]{11})$/);return m&&m[1];},
-  api(){return this.pr||(this.pr=new Promise((ok,no)=>{if(window.YT&&window.YT.Player)return ok(window.YT);const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{this.pr=null;no();};window.onYouTubeIframeAPIReady=()=>ok(window.YT);document.head.appendChild(s);setTimeout(()=>no(),12000);}));},
-  async crea(vid,box){
+  api(){return this.pr||(this.pr=new Promise((ok,no)=>{if(window.YT&&window.YT.Player)return ok(window.YT);const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{this.pr=null;no();};window.onYouTubeIframeAPIReady=()=>ok(window.YT);document.head.appendChild(s);setTimeout(()=>{this.pr=window.YT&&window.YT.Player?this.pr:null;no();},12000);}));},
+  async crea(vid,box){             // pronto davvero solo se dopo un attimo non arriva un errore: i video bloccati lo dicono in ritardo
     const A=await this.api();this.chiudi();$(box).innerHTML='<div id="ytbox"></div>';
-    return new Promise((ok,no)=>{const p=new A.Player('ytbox',{videoId:vid,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},events:{onReady:()=>{this.pl=p;this.vid=vid;ok(p);},onError:e=>no(e.data)}});});
+    return new Promise((ok,no)=>{let e=null;const p=new A.Player('ytbox',{videoId:vid,width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,origin:location.origin},events:{onReady:()=>{this.pl=p;this.vid=vid;setTimeout(()=>e==null&&ok(p),900);},onError:x=>{e=x.data;if(this.suErrore)this.suErrore(e);no(e);}}});setTimeout(()=>no('tempo'),12000);});
   },
-  async apri(u){const v=this.id(u);if(!v){$('#ytErr').textContent='Questo non sembra un link di YouTube.';return;}
-    $('#ytErr').textContent='Apro il video…';try{await this.crea(v,'#ytVideo');this.T=[];$('#ytErr').textContent='';$('#ytPasso').hidden=false;const d=this.pl.getVideoData&&this.pl.getVideoData();const pp=POP.find(p=>p.id===PER);$('#titolo').value=(pp?pp.nome:d&&d.title||'').slice(0,40);}
-    catch(e){$('#ytErr').textContent=e===101||e===150?'Chi ha caricato questo video non permette di usarlo fuori da YouTube. Prova un altro video della stessa canzone.':'Il video non si apre. Controlla la connessione o prova un altro link.';}},
+  async lista(ids,altro){                // prova i video in ordine, finché uno si apre
+    this.ids=ids.slice();const E=$('#ytErr');E.textContent='Apro la base…';$('#ytPasso').hidden=true;
+    while(this.ids.length){const v=this.ids.shift();try{await this.crea(v,'#ytVideo');if(DOVE.v!=='yt'){this.chiudi();return;}
+        E.textContent='';this.T=[];this.R=null;$('#ytPasso').hidden=false;this.scegli(altro?'Quella base era bloccata: eccone un’altra. Tocca di nuovo.':'');const d=this.pl.getVideoData&&this.pl.getVideoData(),pp=POP.find(p=>p.id===PER);$('#titolo').value=(pp?pp.nome:d&&d.title||'').slice(0,40);
+        this.suErrore=()=>{this.suErrore=null;if(DOVE.v==='yt')this.lista(this.ids,true);};return;}
+      catch(e){if(DOVE.v!=='yt')return;}}
+    E.textContent='Questa base non si apre qui: chi l’ha caricata non permette di usarla fuori da YouTube, oppure manca la connessione. Cercane un’altra e incolla il link qui sotto.';$('#ytAltro').open=true;
+  },
+  apri(u){const v=this.id(u);if(!v){$('#ytErr').textContent='Questo non sembra un link di YouTube.';return;}this.ferma();this.lista([v]);},
+  stato(){try{return this.pl?this.pl.getPlayerState():-9;}catch(e){return -9;}},
+  // ── 1. Otto ascolta il video che suona e trova da solo battiti e ritmo. L'audio non viene salvato: restano solo i battiti ──
+  async ascolta(){
+    const E=$('#ascE');E.textContent='';
+    try{
+      try{if(navigator.audioSession)navigator.audioSession.type='play-and-record';}catch(e){}
+      const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}),a=ac();await Ingresso.moduli(a);
+      if(DOVE.v!=='yt'){st.getTracks().forEach(t=>t.stop());return;}
+      const s=a.createMediaStreamSource(st),w=new AudioWorkletNode(a,'grezzo'),r=this.reg={st,s,w,P:[],D:[],n:0,u:null,forte:0};s.connect(w);
+      w.port.onmessage=e=>{if(this.reg!==r)return;const k=this.stato();if(k!==1){if(r.n&&k!==0)Object.assign(r,{P:[],D:[],n:0,u:null});return;}
+        const x=e.data.x,h=new Float32Array(x.length/2);for(let i=0;i<h.length;i++){h[i]=(x[2*i]+x[2*i+1])/2;const v=Math.abs(h[i]);if(v>r.forte)r.forte=v;}
+        if(!r.n)r.t0=e.data.t;r.P.push(h);r.n+=h.length;const v=this.pl.getCurrentTime();if(v!==r.u){if(r.u!=null)r.D.push(v-a.currentTime);r.u=v;}};
+      $('#ytScelta').hidden=true;$('#ytAsc').hidden=false;this.play();r.via=adesso();
+      const f=()=>{if(this.reg!==r)return;if(DOVE.v!=='yt'){this.smetti();return;}r.raf=requestAnimationFrame(f);const s=r.n/(a.sampleRate/2),d=this.pl.getDuration()||1,k=this.stato();
+        $('#ascT').textContent=r.n?`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`:adesso()-r.via<2500?'…':k===-1?'Aspetto che finisca la pubblicità':'Tocca play sul video';$('#ascB').style.width=Math.min(100,100*s/d)+'%';$('#ascStop').disabled=s<40;$('#ascStop').textContent=s<40&&r.n?`Ancora ${Math.ceil(40-s)} secondi`:'Basta così';
+        if(r.n&&s>6&&r.forte<.004){this.smetti();this.scegli('Non sento il video. Alza il volume e togli le cuffie, oppure batti tu il tempo.');return;}
+        if((k===0&&s>30)||s>600)this.capisci();};f();
+    }catch(e){this.smetti();this.scegli(e&&e.name==='NotAllowedError'?'Serve il permesso per il microfono. In alternativa batti tu il tempo.':'Qui il microfono non è disponibile: batti tu il tempo.');}
+  },
+  scegli(t){$('#ytScelta').hidden=false;$('#ytAsc').hidden=true;$('#ytDito').hidden=true;$('#ytVer').hidden=true;$('#ascE').textContent=t||'';},
+  smetti(){const r=this.reg;this.reg=null;if(r){cancelAnimationFrame(r.raf);r.st.getTracks().forEach(t=>t.stop());try{r.s.disconnect();}catch(e){}}try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}return r;},
+  async capisci(){
+    const r=this.smetti();if(!r||!r.n)return;this.pl.pauseVideo();$('#ascT').textContent='Cerco il battito…';$('#ascStop').hidden=true;
+    const sr=AC.sampleRate/2,b=AC.createBuffer(1,r.n,sr),x=b.getChannelData(0);let o=0;for(const h of r.P){x.set(h,o);o+=h.length;}r.P=null;
+    const pp=POP.find(p=>p.id===PER),D=r.D.sort((a,c)=>a-c),off=r.t0+(D[D.length>>1]||0);
+    try{const A=await analizza(b,p=>{const e=$('#ascB');if(e)e.style.width=p*100+'%';},pp&&pp.bpm);if(DOVE.v!=='yt')return;if(A.beats.length<16||!isFinite(A.bpm))throw 0;
+      this.A=A;this.off=off;this.o={fattore:1,sposta:0};this.daAscolto();$('#ascStop').hidden=false;this.verifica();
+    }catch(e){$('#ascStop').hidden=false;this.scegli('Non trovo un battito chiaro. Batti tu il tempo.');}
+  },
+  daAscolto(){const R=ritmo(this.A,this.o);R.T=R.T.map(t=>t+this.off);this.R=this.allunga(R);},
+  // la partitura arriva fino in fondo al video anche se Otto ne ha sentito solo un pezzo
+  allunga(R){const d=this.pl.getDuration()||R.T[R.T.length-1],n=R.T.length,p=(R.T[n-1]-R.T[Math.max(0,n-17)])/Math.min(16,n-1);while(R.T[R.T.length-1]+p<d-1)R.T.push(R.T[R.T.length-1]+p);
+    const bat=Math.max(1,Math.floor((R.T.length-R.ph)/4)),pp=POP.find(x=>x.id===PER),u=[...R.sez].reverse().find(z=>z.g3),g=u?{g3:u.g3,g4:u.g4}:pp?{g1:pp.g,g3:pp.g,g4:pp.g4||pp.g}:{};
+    for(let b=R.bat;b<bat;b+=8)R.sez.push({da:b,a:Math.min(bat,b+8),...g});R.bat=bat;delete R.energia;R.T=R.T.map(t=>+t.toFixed(3));return R;},
+  // ── 2. oppure il battito lo dà il dito ──
+  dito(){this.T=[];this.R=null;$('#ytScelta').hidden=true;$('#ytDito').hidden=false;$('#ytN').textContent='0 di 16';$('#ytOk').disabled=true;this.play();},
   play(){this.pl&&this.pl.playVideo();},
-  batti(){                          // i colpi del dito diventano una retta: battito e punto di partenza
-    if(!this.pl)return;const s=this.pl.getCurrentTime();if(this.T.length&&s-this.T[this.T.length-1]>4)this.T=[];if(this.T.length&&s-this.T[this.T.length-1]<.2)return;this.T.push(s);
-    const n=this.T.length,b=document.querySelectorAll('.quattro b');b.forEach((e,i)=>e.classList.toggle('on',i===(n-1)%4));
-    if(n>=8){const T=this.T,p0=(T[n-1]-T[0])/(n-1),K=T.map(t=>Math.round((t-T[0])/p0)),mk=K.reduce((a,c)=>a+c)/n,mt=T.reduce((a,c)=>a+c)/n;let u=0,d=0;for(let i=0;i<n;i++){u+=(K[i]-mk)*(T[i]-mt);d+=(K[i]-mk)**2;}const p=u/d;this.bpm=60/p;let q=p;const pp=POP.find(x=>x.id===PER);if(pp&&!pp.var&&Math.abs(this.bpm/pp.bpm-1)<.06){q=60/pp.bpm;this.bpm=pp.bpm;}let f=mt-mk*q;while(f-4*q>0)f-=4*q;this.fase=f;}
-    $('#ytN').textContent=n<16?`${n} di 16`:`${Math.round(this.bpm)} battiti al minuto`;$('#ytSalva').disabled=n<16;},
-  salva(){const dur=this.pl.getDuration()||180,m={id:'y'+this.vid+Date.now().toString(36).slice(-3),tipo:'yt',vid:this.vid,nome:($('#titolo').value||'').trim().slice(0,40)||'Video di YouTube',bpm:Math.round(this.bpm*100)/100,fase:this.fase,dur,col:COLORI[S.mie.length%6],diff:difficolta(this.bpm)};S.mie.unshift(m);S.pop=S.pop||{};if(PER)S.pop[PER]=m.id;PER=null;salva();vai('brano',{id:m.id});},
-  cmd(){return {morbido:.03,attende:true,leggi:()=>this.pl&&this.pl.getPlayerState&&this.pl.getPlayerState()===1?this.pl.getCurrentTime():null,suona:()=>{this.pl&&this.pl.playVideo();},pausa:()=>{this.pl&&this.pl.pauseVideo&&this.pl.pauseVideo();},vai:t=>{this.pl&&this.pl.seekTo(t,true);},vel:v=>{this.pl&&this.pl.setPlaybackRate(v);}};},
-  chiudi(){if(this.pl){try{this.pl.destroy();}catch(e){}this.pl=null;}}
+  batti(){
+    if(!this.pl||this.stato()!==1){$('#ytN').textContent='Tocca play sul video';this.play();return;}const s=this.pl.getCurrentTime();if(this.T.length&&s-this.T[this.T.length-1]>4)this.T=[];if(this.T.length&&s-this.T[this.T.length-1]<.2)return;this.T.push(s);
+    const n=this.T.length;document.querySelectorAll('#ytDito .quattro b').forEach((e,i)=>e.classList.toggle('on',i===(n-1)%4));if(n>=8)this.retta();
+    $('#ytN').textContent=n<16?`${n} di 16`:`${Math.round(this.bpm)} battiti al minuto. Più batti, più è preciso`;$('#ytOk').disabled=n<16;},
+  retta(){const T=this.T,n=T.length,p0=(T[n-1]-T[0])/(n-1),K=T.map((t,i)=>i),mk=(n-1)/2,mt=T.reduce((a,c)=>a+c)/n;let u=0,d=0;for(let i=0;i<n;i++){u+=(K[i]-mk)*(T[i]-mt);d+=(K[i]-mk)**2;}let p=u/d||p0;
+    const pp=POP.find(x=>x.id===PER);if(pp&&!pp.var&&Math.abs(60/p/pp.bpm-1)<.05)p=60/pp.bpm;this.p=p;this.t0=mt-mk*p;this.bpm=60/p;},
+  daDito(){                        // pochi colpi: una retta. Tanti colpi: si segue anche la velocità che cambia
+    const n=this.T.length,B=[];if(n>=32){const L=this.T.map((t,i)=>{const a=Math.max(0,i-6),b=Math.min(n-1,i+6),m=(a+b)/2;let s=0,u=0,d=0;for(let j=a;j<=b;j++)s+=this.T[j];s/=b-a+1;for(let j=a;j<=b;j++){u+=(j-m)*(this.T[j]-s);d+=(j-m)**2;}return s+(i-m)*u/d;});B.push(...L);}else for(let i=0;i<n;i++)B.push(this.t0+i*this.p);
+    let ph=0;while(B[0]-this.p>0){B.unshift(B[0]-this.p);ph++;}ph%=4;const bat=Math.floor((B.length-ph)/4),pp=POP.find(x=>x.id===PER),g=pp?{g1:pp.g,g3:pp.g,g4:pp.g4||pp.g}:{},sez=[];for(let b=0;b<bat;b+=8)sez.push({da:b,a:Math.min(bat,b+8),...g});
+    this.A=null;this.R=this.allunga({bpm:Math.round(this.bpm*10)/10,T:B,ph,bat,sez,num:4,ottavi:this.bpm<=126});this.verifica();},
+  // ── controllo: i numeri si accendono e i clic battono insieme al video ──
+  verifica(){$('#ytScelta').hidden=$('#ytAsc').hidden=$('#ytDito').hidden=true;$('#ytVer').hidden=false;$('#ytMezzi').hidden=!this.A;$('#verB').textContent=`${Math.round(this.R.bpm)} battiti al minuto`;this.ult=null;
+    const z=this.R.sez.find(z=>!z.calma&&z.da>=4)||this.R.sez[0];this.pl.seekTo(Math.max(0,this.R.T[this.R.ph+z.da*4]-1),true);this.play();cancelAnimationFrame(this.vr);
+    const F=new FonteEsterna(1,this.cmd());F.avvia(0);const f=()=>{if(DOVE.v!=='yt'||$('#ytVer').hidden)return;this.vr=requestAnimationFrame(f);F.allinea();if(F.fermo)return;const b=Math.floor(tempoLista(this.R.T,this.R.ph).batt(F.pos()));if(b!==this.ult){this.ult=b;const q=((b%4)+4)%4;document.querySelectorAll('#ytVer .quattro b').forEach((e,i)=>e.classList.toggle('on',i===q));colpo(q?'b':'B',0,'click',1.6);}};f();},
+  sposta(){if(this.A){this.o.sposta=(this.o.sposta+1)%4;this.daAscolto();}else this.R.ph=(this.R.ph+1)%4;this.ult=null;},
+  fattore(f){if(!this.A)return;this.o={fattore:+f,sposta:0};this.daAscolto();document.querySelectorAll('#ytMezzi .pill').forEach(e=>e.setAttribute('aria-pressed',e.dataset.fa==='ytFatt|'+f));$('#verB').textContent=`${Math.round(this.R.bpm)} battiti al minuto`;this.ult=null;},
+  async salva(){const dur=this.pl.getDuration()||180,id='y'+this.vid+Date.now().toString(36).slice(-4),R=this.R;await Archivio.metti(id,{id,R});
+    S.mie.unshift({id,tipo:'yt',ris:true,vid:this.vid,nome:($('#titolo').value||'').trim().slice(0,40)||'Base di YouTube',bpm:R.bpm,dur,col:COLORI[S.mie.length%6],diff:difficolta(R.bpm,R)});S.pop=S.pop||{};if(PER)S.pop[PER]=id;PER=null;salva();vai('brano',{id});},
+  ferma(){this.smetti();cancelAnimationFrame(this.vr);},
+  cmd(){return {morbido:.03,attende:true,leggi:()=>this.stato()===1?this.pl.getCurrentTime():null,suona:()=>{this.pl&&this.pl.playVideo();},pausa:()=>{this.pl&&this.pl.pauseVideo&&this.pl.pauseVideo();},vai:t=>{this.pl&&this.pl.seekTo(t,true);},vel:v=>{this.pl&&this.pl.setPlaybackRate(v);}};},
+  chiudi(){this.suErrore=null;this.ferma();if(this.pl){try{this.pl.destroy();}catch(e){}this.pl=null;}}
 };
