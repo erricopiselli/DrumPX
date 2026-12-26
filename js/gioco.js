@@ -33,7 +33,8 @@ class Partita{
   constructor(o){                 // {note,musica,tempo,num,da,a,vel,fonte,ingresso,ritardo,guida,click,ogni}
     Object.assign(this,o);const F=FINESTRE[o.ingresso]||FINESTRE.tocco;this.fp=F[0];this.fb=F[1];this.gioca=o.ingresso!=='guarda';
     this.b0=o.da*o.num;this.b1=o.a*o.num;
-    this.note=o.note.filter(n=>n.t>=this.b0-1e-6&&n.t<this.b1-1e-6).map(n=>({b:n.t,p:n.p,h:n.h,s:o.tempo.sec(n.t),q:null}));
+    this.note=o.note.filter(n=>n.t>=this.b0-1e-6&&n.t<this.b1-1e-6).map(n=>({b:n.t,p:n.p,h:n.h,v:n.v||1,s:o.tempo.sec(n.t),q:null}));
+    this.guide=o.vera?o.vera.map(n=>({p:n.p,v:n.v,s:o.tempo.sec(n.t)})):this.note;   // la batteria che si sente può essere quella di un batterista vero
     this.ev=(o.musica||[]).filter(e=>e.t>=this.b0-1e-6&&e.t<this.b1-1e-6);
     this.pezzi=CORSIE.filter(p=>this.note.some(n=>n.p===p));
     this.inizio=o.tempo.sec(this.b0-o.num);this.fine=o.tempo.sec(this.b1);
@@ -42,14 +43,14 @@ class Partita{
   avvia(){return this.riparti(this.inizio);}
   riparti(pos){
     this.stato='suona';const q=this.tempo.batt(pos);this.ie=0;while(this.ie<this.ev.length&&this.ev[this.ie].t<q-.01)this.ie++;
-    this.ig=0;while(this.ig<this.note.length&&this.note[this.ig].s<pos-.001)this.ig++;this.ic=Math.ceil(q-.01);
-    this.muti=this.note[this.ig]?0:0;this.il=0;
+    this.ig=0;while(this.ig<this.guide.length&&this.guide[this.ig].s<pos-.001)this.ig++;this.ic=Math.ceil(q-.01);
+    this.il=0;
     const r=this.fonte.avvia(pos);clearInterval(this.tm);this.tm=setInterval(()=>this.programma(),30);return r;
   }
   programma(){                    // prepara i suoni dei prossimi decimi di secondo
     const f=this.fonte;if(this.stato!=='suona')return;f.allinea();const a=ac(),lim=a.currentTime+.16;
     for(;this.ie<this.ev.length;this.ie++){const e=this.ev[this.ie],q=f.quando(this.tempo.sec(e.t));if(q>lim)break;if(q>a.currentTime-.05)nota(e,q,(this.tempo.sec(e.t+e.d)-this.tempo.sec(e.t))/f.vel);}
-    for(;this.ig<this.note.length;this.ig++){const n=this.note[this.ig],q=f.quando(n.s);if(q>lim)break;if(this.guida&&q>a.currentTime-.05)colpo(n.p,q,'guida',this.gioca&&this.ingresso==='tocco'?.55:.9);}
+    for(;this.ig<this.guide.length;this.ig++){const n=this.guide[this.ig],q=f.quando(n.s);if(q>lim)break;if(this.guida&&q>a.currentTime-.05)colpo(n.p,q,'guida',this.gioca&&this.ingresso==='tocco'?.55*n.v:.9*n.v);}
     for(;this.ic<this.b1;this.ic++){const q=f.quando(this.tempo.sec(this.ic));if(q>lim)break;const conta=this.ic<this.b0;if((conta||this.click)&&q>a.currentTime-.05)colpo(((this.ic%this.num)+this.num)%this.num===0?'B':'b',q,'click',conta?1.5:.8);}
   }
   passo(){                        // a ogni fotogramma
