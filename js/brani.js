@@ -39,7 +39,32 @@ const BRANI = [
   acc:'E A E A D C E A A E A E A E A E',g3:{K:'x...x.x.',S:'..x...x.'},g4:{K:'x..xx.x.',S:'..x...x.'}},
  {id:'quinta',nome:'La Quinta di Beethoven, versione rock',bpm:104,num:4,col:'#ffc21a',giri:2,
   mel:'r*.5 G4*.5 G4*.5 G4*.5 D#4*2|r*.5 F4*.5 F4*.5 F4*.5 D4*2|r*.5 G4*.5 G4*.5 G4*.5 D#4*.5 G#4*.5 G#4*.5 G#4*.5|G4*.5 D#5*.5 D#5*.5 D#5*.5 C5*2|r*.5 G4*.5 G4*.5 G4*.5 D4*.5 G#4*.5 G#4*.5 G#4*.5|G4*.5 F5*.5 F5*.5 F5*.5 D5*2|r*.5 G5*.5 G5*.5 F5*.5 D#5*.5 G5*.5 G5*.5 F5*.5|D#5*.5 G5*.5 G5*.5 F5*.5 D#5*2',
-  acc:'C G C C G G C C',g3:{K:'x...x.x.',S:'..x...x.'},g4:{K:'x.xx..x.',S:'..x...x.'}}
+  acc:'C G C C G G C C',g3:{K:'x...x.x.',S:'..x...x.'},g4:{K:'x.xx..x.',S:'..x...x.'}},
+ // ── i classici della pagina Canzoni: sempre aperti, fuori dalla tournée ──
+ {id:'marinai',cl:1,art:'Canto dei marinai',diff:1,nome:'Drunken Sailor',bpm:104,num:4,col:'#19c3b2',giri:2,
+  mel:'E5 E5*.5 E5*.5 E5 E5*.5 E5*.5|E5 A4 C5 E5|D5 D5*.5 D5*.5 D5 D5*.5 D5*.5|D5 G4 B4 D5|E5 E5*.5 E5*.5 E5 E5*.5 E5*.5|E5 F#5 G5 A5|G5 E5 D5 B4|A4*2 A4*2|E5*2 E5*1.5 E5*.5|E5 A4 C5 E5|D5*2 D5*1.5 D5*.5|D5 G4 B4 D5|E5*2 E5*1.5 E5*.5|E5 F#5 G5 A5|G5 E5 D5 B4|A4*2 A4*2',
+  acc:'A A G G A A G A A A G G A A G A',g3:{K:'x...x...',S:'..x...x.'},g4:{K:'x..xx...',S:'..x...x.'}},
+ {id:'yankee',cl:1,art:'Tradizionale americana',diff:1,nome:'Yankee Doodle',bpm:108,num:4,col:'#ff4b3e',giri:2,
+  mel:'C5 C5 D5 E5|C5 E5 D5 G4|C5 C5 D5 E5|C5*2 B4*2|C5 C5 D5 E5|F5 E5 D5 C5|B4 G4 A4 B4|C5*2 C5*2|A4*1.5 B4*.5 A4 G4|A4 B4 C5*2|G4*1.5 A4*.5 G4 F4|E4*2 G4*2|A4*1.5 B4*.5 A4 G4|A4 B4 C5 A4|G4 C5 B4 D5|C5*2 C5*2',
+  acc:'C C/G C C/G C F G C F F C C F F G C',g3:{K:'x...x...',S:'..x...x.'},g4:{K:'x..xx...',S:'..x...x.'}},
+ {id:'gloria',cl:1,art:'Tradizionale americana',diff:1,nome:'Glory, Glory, Hallelujah',bpm:100,num:4,tagli:[0,9,17,26,34],col:'#4a7dff',giri:2,
+  mel:'r*3 G4*.75 G4*.25|G4*.75 G4*.25 G4*.75 F4*.25 E4*.75 G4*.25 C5*.75 D5*.25|E5*.75 E5*.25 E5*.75 D5*.25 C5 C5*.75 B4*.25|A4*.75 A4*.25 A4*.75 B4*.25 C5*.75 B4*.25 C5*.75 A4*.25|G4*.75 A4*.25 G4*.75 E4*.25 G4 G4*.75 G4*.25|G4*.75 G4*.25 G4*.75 F4*.25 E4*.75 G4*.25 C5*.75 D5*.25|E5*.75 E5*.25 E5*.75 D5*.25 C5 C5|D5 D5 C5 B4|C5*4|G4*1.5 F4*.5 E4*.75 G4*.25 C5*.75 D5*.25|E5*2 C5*2|A4*1.5 B4*.5 C5*.75 B4*.25 C5*.75 A4*.25|G4*2 E4*2|G4*1.5 F4*.5 E4*.75 G4*.25 C5*.75 D5*.25|E5*2 C5 C5|D5 D5 C5 B4|C5*4',
+  acc:'C C C F C C A G C C C F C C A G C',g3:{K:'x...x.x.',S:'..x...x.'},g4:{K:'x..xx.x.',S:'..x...x.'}},
+ {id:'halls',cl:1,art:'Canto di Natale gallese',diff:2,nome:'Deck the Halls',bpm:112,num:4,col:'#ff6fb5',giri:2,
+  mel:'G5*1.5 F5*.5 E5 D5|C5 D5 E5 C5|D5*.5 E5*.5 F5*.5 D5*.5 E5*1.5 D5*.5|C5 B4 C5*2|G5*1.5 F5*.5 E5 D5|C5 D5 E5 C5|D5*.5 E5*.5 F5*.5 D5*.5 E5*1.5 D5*.5|C5 B4 C5*2|D5*1.5 E5*.5 F5 D5|E5*1.5 F5*.5 G5 D5|E5*.5 F#5*.5 G5 A5*.5 B5*.5 C6|B5 A5 G5*2|G5*1.5 F5*.5 E5 D5|C5 D5 E5 C5|A5*.5 A5*.5 A5*.5 A5*.5 G5*1.5 F5*.5|E5 D5 C5*2',
+  acc:'C C G/C G/C C C G/C G/C G C/G C/A D/G C C F/C G/C',g3:{K:'x...xx..',S:'..x...x.'},g4:{K:'x..xx.x.',S:'..x...x.'}},
+ {id:'elisa',cl:1,art:'Beethoven',diff:2,nome:'Per Elisa',bpm:116,num:3,tagli:[0,9,21,30,42],col:'#6f97ff',giri:2,
+  mel:'r*2 E5*.5 D#5*.5|E5*.5 D#5*.5 E5*.5 B4*.5 D5*.5 C5*.5|A4 r*.5 C4*.5 E4*.5 A4*.5|B4 r*.5 E4*.5 G#4*.5 B4*.5|C5 r*.5 E4*.5 E5*.5 D#5*.5|E5*.5 D#5*.5 E5*.5 B4*.5 D5*.5 C5*.5|A4 r*.5 C4*.5 E4*.5 A4*.5|B4 r*.5 E4*.5 C5*.5 B4*.5|A4 r*.5 B4*.5 C5*.5 D5*.5|E5*1.5 G4*.5 F5*.5 E5*.5|D5*1.5 F4*.5 E5*.5 D5*.5|C5*1.5 E4*.5 D5*.5 C5*.5|B4*2 E5*.5 D#5*.5|E5*.5 D#5*.5 E5*.5 B4*.5 D5*.5 C5*.5|A4 r*.5 C4*.5 E4*.5 A4*.5|B4 r*.5 E4*.5 G#4*.5 B4*.5|C5 r*.5 E4*.5 E5*.5 D#5*.5|E5*.5 D#5*.5 E5*.5 B4*.5 D5*.5 C5*.5|A4 r*.5 C4*.5 E4*.5 A4*.5|B4 r*.5 E4*.5 C5*.5 B4*.5|A4*3',
+  acc:'A A A E A A A E A C G A E A A E A A A E A',g3:{K:'x.....',S:'..x.x.'},g4:{K:'x..x..',S:'..x.x.'}},
+ {id:'serenata',cl:1,art:'Mozart',diff:2,nome:'Piccola serenata notturna',bpm:112,num:4,col:'#ffc21a',giri:3,
+  mel:'G5 r*.5 D5*.5 G5 r*.5 D5*.5|G5*.5 D5*.5 G5*.5 B5*.5 D6 r|C6 r*.5 A5*.5 C6 r*.5 A5*.5|C6*.5 A5*.5 F#5*.5 A5*.5 D5 r|G5*.5 r*.5 G5*1.5 B5*.5 A5*.5 G5*.5|G5*.5 F#5*.5 F#5*1.5 A5*.5 C6*.5 F#5*.5|A5*.5 G5*.5 G5*1.5 B5*.5 A5*.5 G5*.5|G5*.5 F#5*.5 F#5*1.5 A5*.5 C6*.5 F#5*.5',
+  acc:'G G D D G D G D',g3:{K:'x...x.x.',S:'..x...x.'},g4:{K:'x.x.x.xx',S:'..x...x.'}},
+ {id:'turca',cl:1,art:'Mozart',diff:3,nome:'Marcia alla turca',bpm:112,num:4,tagli:[0,5,9,13,18,22,26],col:'#ff4b3e',giri:2,
+  mel:'r*3 B4*.25 A4*.25 G#4*.25 A4*.25|C5*.5 r*.5 D5*.25 C5*.25 B4*.25 C5*.25 E5*.5 r*.5 F5*.25 E5*.25 D#5*.25 E5*.25|B5*.25 A5*.25 G#5*.25 A5*.25 B5*.25 A5*.25 G#5*.25 A5*.25 C6 A5*.5 C6*.5|B5*.5 A5*.5 G5*.5 A5*.5 B5*.5 A5*.5 G5*.5 A5*.5|B5*.5 A5*.5 G5*.5 F#5*.5 E5 E5*.5 F5*.5|G5*.5 G5*.5 A5*.25 G5*.25 F5*.25 E5*.25 D5 E5*.5 F5*.5|G5*.5 G5*.5 A5*.25 G5*.25 F5*.25 E5*.25 D5 C5*.5 D5*.5|E5*.5 E5*.5 F5*.25 E5*.25 D5*.25 C5*.25 B4 C5*.5 D5*.5|E5*.5 E5*.5 F5*.25 E5*.25 D5*.25 C5*.25 B4 B4*.25 A4*.25 G#4*.25 A4*.25|C5*.5 r*.5 D5*.25 C5*.25 B4*.25 C5*.25 E5*.5 r*.5 F5*.25 E5*.25 D#5*.25 E5*.25|B5*.25 A5*.25 G#5*.25 A5*.25 B5*.25 A5*.25 G#5*.25 A5*.25 C6 A5*.5 B5*.5|C6*.5 B5*.5 A5*.5 G#5*.5 A5*.5 E5*.5 F5*.5 D5*.5|C5 B4 A4*2',
+  acc:'A A A E E/E C/G C/G A/E A/E A A A/D A/A',g3:{K:'x...x.x.',S:'..x...x.'},g4:{K:'x..xx.x.',S:'..x...x.'}},
+ {id:'tell',cl:1,art:'Rossini',diff:3,nome:'Guglielmo Tell, la cavalcata',bpm:116,num:4,tagli:[0,5,9,14,18],col:'#19c3b2',giri:2,
+  mel:'r*3.5 G4*.25 G4*.25|G4*.5 G4*.25 G4*.25 G4*.5 G4*.25 G4*.25 C5*.5 D5*.5 E5*.5 G4*.25 G4*.25|G4*.5 G4*.25 G4*.25 G4*.5 E5*.25 E5*.25 D5*.5 B4*.5 G4*.5 G4*.25 G4*.25|G4*.5 G4*.25 G4*.25 G4*.5 G4*.25 G4*.25 C5*.5 D5*.5 E5*.5 C5*.25 E5*.25|G5*1.25 F5*.25 E5*.25 D5*.25 C5*.5 E5*.5 C5*.5 G4*.25 G4*.25|G4*.5 G4*.25 G4*.25 G4*.5 G4*.25 G4*.25 C5*.5 D5*.5 E5*.5 G4*.25 G4*.25|G4*.5 G4*.25 G4*.25 G4*.5 E5*.25 E5*.25 D5*.5 B4*.5 G4*.5 G4*.25 G4*.25|G4*.5 G4*.25 G4*.25 G4*.5 G4*.25 G4*.25 C5*.5 D5*.5 E5*.5 C5*.25 E5*.25|G5*1.25 F5*.25 E5*.25 D5*.25 C5*.5 E5*.5 C5',
+  acc:'C C G C G/C C G C G/C',g3:{K:'x.x.x.x.',S:'..x...x.'},g4:{K:'x.xxx.x.',S:'..x...x.'}}
 ];
 // Esercizi: pat = una riga per battuta tipo, che si ripete. Ogni riga: K cassa, S rullante, H charleston, C crash, T tom
 const ESERCIZI = [

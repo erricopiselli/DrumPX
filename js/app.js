@@ -28,7 +28,7 @@ const MISS_YT=[{nome:'Trova il battito',liv:0,vel:1},{nome:'Il cuore, piano',liv
 const MISS_GREZZA=[{nome:'Prepara la canzone',liv:1,vel:1}];
 function voce(id){
   const e=ESERCIZI.find(x=>x.id===id);if(e)return {...e,tipo:'es',num:4,miss:MISS_ES,sotto:'Esercizio'};
-  const b=BRANI.find(x=>x.id===id);if(b)return {...b,tipo:'brano',miss:MISSIONI,sotto:`${b.bpm} battiti al minuto`};
+  const b=BRANI.find(x=>x.id===id);if(b)return {...b,tipo:'brano',miss:MISSIONI,sotto:`${b.art?b.art+', ':''}${b.bpm} battiti al minuto`};
   const r=RITMI.find(x=>x.id===id);if(r)return {...r,tipo:'gr',num:4,col:COL_POP[RITMI.indexOf(r)%6],miss:MISS_GR,sotto:`${r.gen}, ${r.bpm} battiti al minuto`};
   const p=POP.find(x=>x.id===id);if(p)return {...p,tipo:'pop',num:4,col:COL_POP[POP.indexOf(p)%6],miss:p.soloKS?MISS_POP.slice(0,2):MISS_POP,sotto:`${p.art}, ${p.var?'circa ':''}${p.bpm} battiti al minuto`};
   const m=S.mie.find(x=>x.id===id);if(m)return {...m,num:m.num||4,miss:m.tipo==='grezza'?MISS_GREZZA:m.tipo==='yt'?MISS_YT:m.tipo==='mid'?(m.vere?MISS_MID:MISS_MIE):MISS_MIE,col:m.col||'#8f5bff',sotto:m.tipo==='grezza'?'Da preparare':m.tipo==='yt'?'Da YouTube':m.tipo==='mid'?`Base MIDI, ${Math.round(m.bpm)} battiti al minuto`:`${Math.round(m.bpm)} battiti al minuto`};
@@ -69,7 +69,7 @@ const Lettore={
 };
 
 // ── progressi ──
-const totStelle=()=>[...TAPPE.flatMap(t=>t.voci),...POP.map(p=>p.id),...RITMI.map(r=>r.id)].reduce((s,id)=>s+(S.stelle[id]||[]).reduce((a,b)=>a+(b||0),0),0)+S.mie.reduce((s,m)=>s+(S.stelle[m.id]||[]).reduce((a,b)=>a+(b||0),0),0);
+const totStelle=()=>[...TAPPE.flatMap(t=>t.voci),...BRANI.filter(b=>b.cl).map(b=>b.id),...POP.map(p=>p.id),...RITMI.map(r=>r.id)].reduce((s,id)=>s+(S.stelle[id]||[]).reduce((a,b)=>a+(b||0),0),0)+S.mie.reduce((s,m)=>s+(S.stelle[m.id]||[]).reduce((a,b)=>a+(b||0),0),0);
 const stelleDi=id=>(S.stelle[id]||[]).reduce((a,b)=>a+(b||0),0);
 const livXp=x=>{let l=1,r=x;while(r>=100+l*40){r-=100+l*40;l++;}return {l,r,su:100+l*40};};
 const GRADI=['Bacchette nuove','Batterista di camera','Batterista di quartiere','Mano di gomma','Piede di piombo','Re del garage','Rompipiatti','Macchina del ritmo','Leggenda','Leggenda vivente'];
