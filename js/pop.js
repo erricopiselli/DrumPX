@@ -11,7 +11,7 @@ const POP=[
  {id:'p_billie',yt:['K_lGnSauan8','Zi_XLOBDo_Y'],base:['funk',2,2],nome:'Billie Jean',art:'Michael Jackson',bpm:117,gr:'mondo',g:BASE,diff:2},
  {id:'p_seven',yt:['kuXqMsAbRXk','0J2QdDbelmY'],base:['rock',3,4],nome:'Seven Nation Army',art:'The White Stripes',bpm:124,var:1,gr:'mondo',g:DRITTA,diff:2},
  {id:'p_pastello',yt:['nEu6Yru_Mp4','CqsNkRabM00','tXg1n7lgkCg'],base:['ballata',3,0],nome:'Pastello bianco',art:'Pinguini Tattici Nucleari',bpm:70,gr:'italia',g:BASE,g4:DOPPIA,diff:1},
- {id:'p_anni',yt:['AIHwncKodG4','-TLsuJGp-Yw','gVx2hMLuY_4'],base:['ballata',-2,2],nome:'Gli anni',art:'883',bpm:72,var:1,gr:'italia',g:BASE,g4:DOPPIA,diff:1},
+ {id:'p_anni',yt:['AIHwncKodG4','-TLsuJGp-Yw','gVx2hMLuY_4'],base:['ballata',-2,2],nome:'Gli anni',art:'883',bpm:68,var:1,gr:'italia',g:BASE,g4:DOPPIA,diff:1},
  {id:'p_come',yt:['O2ZSvKsOB6s','i-0_KSigtfQ','ThGCZN1HPbE'],base:['ballata',1,4],nome:'Come mai',art:'883',bpm:73,var:1,gr:'italia',g:BASE,g4:DOPPIA,diff:1},
  {id:'p_amore',yt:['lrg0all3ZaI','BDD67_tA_kE'],base:['ballata',-4,6],nome:'Una canzone d’amore',art:'883',bpm:83,gr:'italia',g:BASE,g4:DOPPIA,diff:1},
  {id:'p_ringo',yt:['bOIasKKqvic','HALDZXQbbiQ','J3n4CrZxu3g'],base:['dance',0,2],nome:'Ringo Starr',art:'Pinguini Tattici Nucleari',bpm:114,gr:'italia',g:BASE,g4:DOPPIA,diff:2},

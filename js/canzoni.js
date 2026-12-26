@@ -2,7 +2,7 @@
 const COLORI=['#ff5a36','#19c3b2','#4a7dff','#ff8fc4','#8f5bff','#ffc21a'];
 const Controllo={                 // dopo l'analisi: "il battito è giusto?"
   async daFile(blob,nome,registrato){
-    const pp=POP.find(p=>p.id===PER);if(pp)nome=pp.nome;
+    this.grezza=null;    const pp=POP.find(p=>p.id===PER);if(pp)nome=pp.nome;
     vai('analisi',{nome});const st=t=>{const e=$('#anStato');if(e)e.textContent=t;},pr=p=>{const e=$('#anBarra i');if(e)e.style.width=Math.round(p*100)+'%';};
     try{
       const primi=await blob.slice(0,4).arrayBuffer();if(primi.byteLength===4&&Midi.e(primi)){await this.daMidi(await blob.arrayBuffer(),nome);return;}
@@ -40,7 +40,7 @@ const Controllo={                 // dopo l'analisi: "il battito è giusto?"
     $('#sentila').textContent='Ferma';this.P.avvia().catch(()=>this.ferma());const f=()=>{if(!this.P)return;this.raf=requestAnimationFrame(f);this.P.passo();if(DOVE.v!=='controllo')this.ferma();};f();
   },
   ferma(){cancelAnimationFrame(this.raf);if(this.P){this.P.ferma();this.P=null;}},
-  async salva(){this.ferma();const d=this.d,R=this.R;d.nome=($('#titolo').value||'').trim().slice(0,40)||'La mia canzone';d.R=R;const ok=await Archivio.metti(d.id,d);S.mie.unshift({id:d.id,tipo:'mia',nome:d.nome,bpm:R.bpm,col:COLORI[S.mie.length%6],diff:difficolta(R.bpm,R)});S.pop=S.pop||{};if(PER)S.pop[PER]=d.id;PER=null;salva();vai('brano',{id:d.id,nota:ok?'':'La memoria del telefono è piena o bloccata: questa canzone resta solo finché l’app è aperta.'});}
+  async salva(){this.ferma();const d=this.d,R=this.R;d.nome=($('#titolo').value||'').trim().slice(0,40)||'La mia canzone';d.R=R;const ok=await Archivio.metti(d.id,d);S.mie.unshift({id:d.id,tipo:'mia',nome:d.nome,bpm:R.bpm,col:COLORI[S.mie.length%6],diff:difficolta(R.bpm,R)});S.pop=S.pop||{};if(PER)S.pop[PER]=d.id;PER=null;const g=this.grezza;this.grezza=null;if(g&&ok){S.mie=S.mie.map(m=>m.id===g?{...S.mie[0],f:m.f}:m).slice(1);Archivio.togli(g);}salva();vai('brano',{id:d.id,nota:ok?'':'La memoria del telefono è piena o bloccata: questa canzone resta solo finché l’app è aperta.'});}
 };
 const difficolta=(bpm,R)=>{const k=R&&R.sez.find(z=>z.g3);const c=k?[...k.g3.K].filter((x,i)=>x==='x'&&i%2).length:0;return bpm>138||(bpm>118&&c>1)?3:bpm>104||c>0?2:1;};
 const Registra={
@@ -124,13 +124,14 @@ const Tubo={
     this.A=null;this.R=this.allunga({bpm:Math.round(this.bpm*10)/10,T:B,ph,bat,sez,num:4,ottavi:this.bpm<=126});this.verifica();},
   // ── controllo: i numeri si accendono e i clic battono insieme al video ──
   verifica(){$('#ytScelta').hidden=$('#ytAsc').hidden=$('#ytDito').hidden=true;$('#ytVer').hidden=false;$('#ytMezzi').hidden=!this.A;$('#verB').textContent=`${Math.round(this.R.bpm)} battiti al minuto`;this.ult=null;
-    const z=this.R.sez.find(z=>!z.calma&&z.da>=4)||this.R.sez[0];this.pl.seekTo(Math.max(0,this.R.T[this.R.ph+z.da*4]-1),true);this.play();cancelAnimationFrame(this.vr);
-    const F=new FonteEsterna(1,this.cmd());F.avvia(0);const f=()=>{if(DOVE.v!=='yt'||$('#ytVer').hidden)return;this.vr=requestAnimationFrame(f);F.allinea();if(F.fermo)return;const b=Math.floor(tempoLista(this.R.T,this.R.ph).batt(F.pos()));if(b!==this.ult){this.ult=b;const q=((b%4)+4)%4;document.querySelectorAll('#ytVer .quattro b').forEach((e,i)=>e.classList.toggle('on',i===q));colpo(q?'b':'B',0,'click',1.6);}};f();},
+    const z=this.R.sez.find(z=>!z.calma&&z.da>=4)||this.R.sez[0];cancelAnimationFrame(this.vr);
+    const F=new FonteEsterna(1,this.cmd());F.avvia(Math.max(0,this.R.T[this.R.ph+z.da*4]-1));const f=()=>{if(DOVE.v!=='yt'||$('#ytVer').hidden)return;this.vr=requestAnimationFrame(f);F.allinea();if(F.fermo)return;const b=Math.floor(tempoLista(this.R.T,this.R.ph).batt(F.pos()));if(b!==this.ult){this.ult=b;const q=((b%4)+4)%4;document.querySelectorAll('#ytVer .quattro b').forEach((e,i)=>e.classList.toggle('on',i===q));colpo(q?'b':'B',0,'click',1.6);}};f();},
   sposta(){if(this.A){this.o.sposta=(this.o.sposta+1)%4;this.daAscolto();}else this.R.ph=(this.R.ph+1)%4;this.ult=null;},
   fattore(f){if(!this.A)return;this.o={fattore:+f,sposta:0};this.daAscolto();document.querySelectorAll('#ytMezzi .pill').forEach(e=>e.setAttribute('aria-pressed',e.dataset.fa==='ytFatt|'+f));$('#verB').textContent=`${Math.round(this.R.bpm)} battiti al minuto`;this.ult=null;},
   async salva(){const dur=this.pl.getDuration()||180,id='y'+this.vid+Date.now().toString(36).slice(-4),R=this.R;await Archivio.metti(id,{id,R});
     S.mie.unshift({id,tipo:'yt',ris:true,vid:this.vid,nome:($('#titolo').value||'').trim().slice(0,40)||'Base di YouTube',bpm:R.bpm,dur,col:COLORI[S.mie.length%6],diff:difficolta(R.bpm,R)});S.pop=S.pop||{};if(PER)S.pop[PER]=id;PER=null;salva();vai('brano',{id});},
   ferma(){this.smetti();cancelAnimationFrame(this.vr);},
-  cmd(){return {morbido:.03,attende:true,leggi:()=>this.stato()===1?this.pl.getCurrentTime():null,suona:()=>{this.pl&&this.pl.playVideo();},pausa:()=>{this.pl&&this.pl.pauseVideo&&this.pl.pauseVideo();},vai:t=>{this.pl&&this.pl.seekTo(t,true);},vel:v=>{this.pl&&this.pl.setPlaybackRate(v);}};},
+  cmd(){return {morbido:.03,attende:true,leggi:()=>this.stato()===1?this.pl.getCurrentTime():null,suona:()=>{this.pl&&this.pl.playVideo();},pausa:()=>{this.pl&&this.pl.pauseVideo&&this.pl.pauseVideo();},// saltare o cambiare velocità prima che il video sia partito può bloccarlo: si aspetta che suoni
+    vai:t=>{if([1,2,3].includes(this.stato()))this.pl.seekTo(t,true);},vel:v=>{if([1,2].includes(this.stato()))this.pl.setPlaybackRate(v);}};},
   chiudi(){this.suErrore=null;this.ferma();if(this.pl){try{this.pl.destroy();}catch(e){}this.pl=null;}}
 };

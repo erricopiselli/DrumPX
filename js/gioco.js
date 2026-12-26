@@ -18,10 +18,13 @@ class FonteSintesi{               // la banda del telefono
 }
 class FonteEsterna{               // un file audio o un video: si legge il suo orologio e lo si leviga
   constructor(vel,cmd){this.vel=vel;this.c=cmd;}   // cmd: {leggi,suona,pausa,vai,vel}
-  avvia(pos){const p=adesso();this.a=pos;this.p=p+120;this.partito=false;this.viva=true;this.fermo=!!this.c.attende;this.c.vel(this.vel);this.c.vai(Math.max(0,pos));
+  avvia(pos){const p=adesso();this.a=pos;this.p=p+120;this.partito=false;this.viva=true;this.fermo=!!this.c.attende;this.mira=this.c.attende?Math.max(0,pos):null;this.prove=0;this.c.vel(this.vel);this.c.vai(Math.max(0,pos));
     if(pos<=0&&!this.fermo){this.att=setTimeout(()=>this.parti(),120-pos/this.vel*1000);return Promise.resolve();}return this.parti();}
   parti(){return Promise.resolve(this.c.suona()).then(()=>{this.partito=true;this.ult=null;});}
-  allinea(){if(!this.partito)return;const v=this.c.leggi();if(this.c.attende){if(v==null){if(!this.fermo){this.a=this.pos();this.fermo=true;}return;}if(this.fermo){this.fermo=false;this.a=v;this.p=adesso();return;}}
+  allinea(){if(!this.partito)return;const v=this.c.leggi();if(this.c.attende){if(v==null){if(!this.fermo){this.a=this.pos();this.fermo=true;}return;}if(this.fermo){
+      // l'iPhone a volte fa ripartire il video dall'inizio: prima di dare il via lo si riporta al punto giusto
+      if(this.mira!=null&&Math.abs(v-this.mira)>1.2&&this.prove<6){if(adesso()-(this.tp||0)>900){this.tp=adesso();this.prove++;this.c.vai(this.mira);}return;}
+      this.mira=null;this.c.vel(this.vel);this.fermo=false;this.a=v;this.p=adesso();return;}}
     if(v==null||v===this.ult)return;this.ult=v;const p=adesso(),e=v-(this.a+(p-this.p)/1000*this.vel);
     if(Math.abs(e)>.14){this.a=v;this.p=p;}else this.a+=e*(this.c.morbido||.05);}
   pos(p=adesso()){return this.fermo?this.a:this.a+(p-this.p)/1000*this.vel;}
@@ -40,7 +43,20 @@ class Partita{
     this.inizio=o.tempo.sec(this.b0-o.num);this.fine=o.tempo.sec(this.b1);
     this.punti=0;this.combo=0;this.max=0;this.extra=0;this.ok=0;this.bene=0;this.stato='pronta';this.ultimi={};
   }
-  avvia(){return this.riparti(this.inizio);}
+  avvia(){return this.rb!=null?this.riparti(this.tempo.sec(this.rb-this.num)):this.riparti(this.inizio);}
+  // si riparte dalla battuta interrotta, con una battuta di rincorsa: quello che è già suonato resta com'è
+  daBattuta(b){
+    const rb=Math.floor(b/this.num+1e-6)*this.num;if(rb<=this.b0){this.rb=null;return;}this.rb=rb;
+    for(const n of this.note){if(n.b<rb-1e-6){n.vista=true;if(this.gioca&&!n.q)n.q='persa';}
+      else{if(n.q==='perfetto')this.ok--;else if(n.q==='bene')this.bene--;n.q=null;n.d=null;n.vista=false;}}
+  }
+  foto(){const pos=this.stato==='pausa'?this.qui:this.fonte.pos();return {b:Math.max(this.tempo.batt(pos),this.rb||0),s:Math.max(0,pos),g:this.gioca,q:this.note.map(n=>n.q?{perfetto:'p',bene:'b',persa:'x'}[n.q]:'-').join(''),v:[this.punti,this.combo,this.max,this.ok,this.bene,this.extra],fa:this.tempo.quanto?this.tempo.quanto():0};}
+  rimetti(x){
+    if(this.gioca){if(x.g&&x.q.length===this.note.length){const Q={p:'perfetto',b:'bene',x:'persa'};this.note.forEach((n,i)=>{n.q=Q[x.q[i]]||null;});[this.punti,this.combo,this.max,this.ok,this.bene,this.extra]=x.v;}
+      else{const rb=Math.floor(x.b/this.num+1e-6)*this.num;if(rb>this.b0)this.note=this.note.filter(n=>n.b>=rb-1e-6);}}
+    this.daBattuta(x.b);
+  }
+  parziale(pos){let n=0;for(const x of this.note)if(x.s<=pos)n++;return n?Math.round(100*((this.ok+.6*this.bene)/n-.3*Math.max(0,this.extra-n*.06)/n)):0;}
   riparti(pos){
     this.stato='suona';const q=this.tempo.batt(pos);this.ie=0;while(this.ie<this.ev.length&&this.ev[this.ie].t<q-.01)this.ie++;
     this.ig=0;while(this.ig<this.guide.length&&this.guide[this.ig].s<pos-.001)this.ig++;this.ic=Math.ceil(q-.01);
@@ -51,7 +67,7 @@ class Partita{
     const f=this.fonte;if(this.stato!=='suona')return;f.allinea();const a=ac(),lim=a.currentTime+.16;
     for(;this.ie<this.ev.length;this.ie++){const e=this.ev[this.ie],q=f.quando(this.tempo.sec(e.t));if(q>lim)break;if(q>a.currentTime-.05)nota(e,q,(this.tempo.sec(e.t+e.d)-this.tempo.sec(e.t))/f.vel);}
     for(;this.ig<this.guide.length;this.ig++){const n=this.guide[this.ig],q=f.quando(n.s);if(q>lim)break;if(this.guida&&q>a.currentTime-.05)colpo(n.p,q,'guida',this.gioca&&this.ingresso==='tocco'?.55*n.v:.9*n.v);}
-    for(;this.ic<this.b1;this.ic++){const q=f.quando(this.tempo.sec(this.ic));if(q>lim)break;const conta=this.ic<this.b0;if((conta||this.click)&&q>a.currentTime-.05)colpo(((this.ic%this.num)+this.num)%this.num===0?'B':'b',q,'click',conta?1.5:.8);}
+    for(;this.ic<this.b1;this.ic++){const q=f.quando(this.tempo.sec(this.ic));if(q>lim)break;const conta=this.ic<(this.rb??this.b0);if((conta||this.click)&&q>a.currentTime-.05)colpo(((this.ic%this.num)+this.num)%this.num===0?'B':'b',q,'click',conta?1.5:.8);}
   }
   passo(){                        // a ogni fotogramma
     if(this.stato!=='suona')return;const pos=this.fonte.pos();this.adesso=pos;
@@ -64,7 +80,7 @@ class Partita{
     if(this.stato!=='suona'||!this.gioca)return null;
     const pos=this.fonte.pos(perf);let m=null,md=9;
     for(let i=this.il;i<this.note.length;i++){const n=this.note[i],d=(pos-n.s)/this.vel-(this.ritardo||0);if(d<-this.fb)break;if(n.q||(p&&n.p!==p))continue;if(Math.abs(d)<=this.fb&&Math.abs(d)<Math.abs(md)){m=n;md=d;}}
-    if(!m){if(pos>this.tempo.sec(this.b0)-.3&&(this.ingresso!=='amp'||p==='K'||p==='S'))this.extra++;return null;}
+    if(!m){if(pos>this.tempo.sec(this.rb??this.b0)-.3&&(this.ingresso!=='amp'||p==='K'||p==='S'))this.extra++;return null;}
     const q=Math.abs(md)<=this.fp?'perfetto':'bene',G=p?[m]:this.note.filter(n=>!n.q&&Math.abs(n.s-m.s)<.03);
     for(const n of G){n.q=q;n.d=md;n.quando=perf;this.combo++;q==='perfetto'?this.ok++:this.bene++;this.punti+=(q==='perfetto'?100:60)*this.molt();}
     this.max=Math.max(this.max,this.combo);
@@ -76,7 +92,7 @@ class Partita{
   }
   molt(){return Math.min(4,1+Math.floor(this.combo/10));}
   pausa(){if(this.stato!=='suona')return;this.qui=this.fonte.pos();this.stato='pausa';clearInterval(this.tm);this.fonte.ferma();}
-  riprendi(){const b=Math.floor(this.tempo.batt(Math.max(this.qui,this.inizio))/this.num)*this.num-this.num;return this.riparti(Math.max(this.inizio,this.tempo.sec(b)));}
+  riprendi(){this.daBattuta(Math.max(this.tempo.batt(Math.max(this.qui,this.inizio)),this.rb||0));return this.avvia();}
   ferma(){this.stato='chiusa';clearInterval(this.tm);this.fonte.ferma();}
   esito(){
     const N=this.note.length||1,pct=Math.max(0,Math.min(100,Math.round(100*((this.ok+.6*this.bene)/N-.3*Math.max(0,this.extra-N*.06)/N))));
