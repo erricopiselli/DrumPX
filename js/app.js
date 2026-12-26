@@ -45,6 +45,14 @@ async function prepara(v,o){       // o: {liv,vel,da,a,meta,forte}
   if(o.liv===0)note=battito(da,a,v.num);
   return {note,musica:mus,tempo,num:v.num,da,a,vel,fonte,bat,sez,segue:v.tipo==='yt'};
 }
+// il punto difficile: due battute ripetute quattro volte di fila, sempre con la banda di Otto (così il giro non si interrompe)
+async function preparaDuro(v,m,z,vel){
+  const T=await prepara(v,{...m,vel,meta:false,forte:false,da:0,a:0});if(!T)return null;const n=v.num,L=(z.a-z.da)*n,t0=z.da*n,note=[],ev=[],G=['A','G'];
+  for(let r=0;r<4;r++){for(const x of T.note)if(x.t>=t0-1e-6&&x.t<t0+L-1e-6)note.push({...x,t:x.t-t0+r*L});
+    if(T.musica)for(const e of T.musica)if(e.t>=t0-1e-6&&e.t<t0+L-1e-6)ev.push({...e,t:e.t-t0+r*L});}
+  if(!T.musica)for(let b=0;b<8;b++)accordi(ev,G[b%2],b*n,n);
+  return {note,musica:ev,tempo:tempoFisso(v.bpm),num:n,da:0,a:4*(z.a-z.da),vel,fonte:()=>new FonteSintesi(vel),bat:8,sez:[{da:0,a:8}]};
+}
 // un solo lettore audio: l'iPhone vuole che sia sempre lo stesso, sbloccato da un tocco
 const Lettore={
   el:null,id:null,
@@ -106,6 +114,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fa]');if(!
 const AZIONI={
   vai:(v,id)=>vai(v,id?{id}:{}),
   prova:(id,i)=>suona(id,+i),
+  duro:()=>{const o=DOVE;allena(o.id,o.i,o.m,o.e.duro);},
   libero:id=>{const L=LIB[id];suona(id,null,{liv:L.liv,vel:L.vel/100,da:L.sez<0?0:L.S[L.sez].da,a:L.sez<0?0:L.S[L.sez].a});},
   lib:(id,k,v)=>{const L=LIB[id];if(k==='vel')L.vel=Math.max(50,Math.min(130,L.vel+ +v));else L[k]=+v;aggiornaLib(id);},
   opz:(k,v)=>{S.opz[k]=v==='si'?true:v==='no'?false:isNaN(v)?v:+v;salva();const y=scrollY;mostra();scrollTo(0,y);},
@@ -145,6 +154,12 @@ async function suona(id,i,lib){
   if(v.tipo==='yt'){try{await Tubo.crea(v.vid,'#ytGioco');}catch(e){vai('brano',{id,nota:'Il video non si apre. Controlla la connessione.'});return;}if(DOVE.v!=='suona')return;}
   GIOCO=new Gioco(v,m,i,D);await GIOCO.via();
 }
+// si parte piano; ogni giro riuscito sale da solo, senza toccare il telefono: le mani tengono le bacchette
+const PASSI=[.65,.8,.9,1];
+async function allena(id,i,m,z){
+  ac();const v=voce(id),D=await preparaDuro(v,m,z,PASSI[0]*m.vel);if(!D)return;if(GIOCO)GIOCO.chiudi();
+  vai('suona',{id,i,nome:'Il punto difficile',prova:''});GIOCO=new Gioco(v,m,i,D);GIOCO.duro={z,k:0,giri:0,male:0,rit:0};GIOCO.gradini();await GIOCO.via();
+}
 class Gioco{
   constructor(v,m,i,D){Object.assign(this,{v,m,i,D});this.c=$('#tela');this.svg=$('.palco .polpo');this.lampo={};this.el={conta:$('#conta'),giud:$('#giud'),combo:$('#combo'),punti:$('#punti'),barra:$('#barra i')};
     Ingresso.suColpo=(p,t,f)=>this.colpo(p,t,f);
@@ -182,15 +197,25 @@ class Gioco{
     const q=this.P.colpisci(p,t);if(!p&&q)for(const n of this.P.note)if(n.quando===t)battiPolpo(this.svg,n.p);
   }
   etichette(){const b=$('#bVista');if(b)b.textContent=S.opz.vista==='corsie'?'Spartito':'Corsie';for(const k of ['guida','click']){const e=$(`[data-fa="tasto|${k}"]`);if(e)e.setAttribute('aria-pressed',S.opz[k]);}}
-  pausa(){if(!this.P||this.P.stato==='finita')return;this.P.pausa();$('#velo').hidden=false;}
+  pausa(){if(!this.P||this.P.stato==='finita'){return;}this.P.pausa();$('#velo').hidden=false;}
   riprendi(){$('#velo').hidden=true;this.P.stato==='pausa'?this.P.riprendi().catch(()=>this.pausa()):this.daCapo();}
   daCapo(){this.conta();this.P.ferma();this.lampo={};this.el.punti.textContent='0';this.el.combo.textContent='';this.finito=false;this.via();}
   conta(){const s=Math.round(this.suonato||0);this.suonato=0;if(s>2){S.giorni[oggi()]=(S.giorni[oggi()]||0)+s;salva();}}
+  gradini(){const d=this.duro,e=$('.palco .tit span');if(e)e.innerHTML=`<i class="passi-v">${PASSI.map((p,k)=>`<i class="${k<d.k?'si':k===d.k?'ora':''}"></i>`).join('')}</i> ${Math.round(this.D.vel*100)}%`;}
+  async giroDuro(e){               // dopo ogni giro: più veloce, uguale o un po' più piano
+    const d=this.duro,ok=e.pct>=80&&e.stelle>1;d.giri++;let t;
+    if(ok){d.male=0;d.rit=0;d.k++;t=d.k>=PASSI.length?'Fatta!':'Bene! Un po’ più veloce';jingle('stella');}
+    else{d.male++;t='Ancora una volta';if(d.male>=2){d.male=0;d.rit=Math.min(.2,d.rit+.1);t='La facciamo più piano';}}
+    if(d.k>=PASSI.length||d.giri>=9){const r={xp:15+d.k*10};S.xp+=r.xp;salva();vai('durofine',{id:this.v.id,i:this.i,m:this.m,k:d.k,r});return;}
+    const M=$('#msg');M.textContent=t;M.hidden=false;const vel=Math.max(.4,(PASSI[d.k]-d.rit)*this.m.vel),D=await preparaDuro(this.v,this.m,d.z,vel);
+    this.att=setTimeout(()=>{if(GIOCO!==this)return;M.hidden=true;this.D=D;this.lampo={};this.el.punti.textContent='0';this.el.combo.textContent='';this.finito=false;this.gradini();this.via();},1500);
+  }
   fine(){this.finito=true;this.conta();const e=this.P.esito(),{v,m,i}=this,g=this.P.gioca;
+    if(this.duro){this.giroDuro(e);return;}
     if(g){const r=registra(v,m,i,e);vai('esito',{id:v.id,i,m,e,r});}
     else{GIOCO_FINE=n=>{const x={...e,voto:n,stelle:Math.min(2,n),pct:[0,55,80,90][n],combo:0,per:{}};vai('esito',{id:v.id,i,m,e:x,r:registra(v,m,i,x)});};vai('voto',{id:v.id,i,m});}
   }
-  chiudi(){this.conta();cancelAnimationFrame(this.raf);if(this.P&&this.P.stato!=='chiusa')this.P.ferma();document.removeEventListener('visibilitychange',this.vis);schermoAcceso(false);GIOCO=null;}
+  chiudi(){clearTimeout(this.att);this.conta();cancelAnimationFrame(this.raf);if(this.P&&this.P.stato!=='chiusa')this.P.ferma();document.removeEventListener('visibilitychange',this.vis);schermoAcceso(false);GIOCO=null;}
 }
 // sincronizza occhio, orecchio e mano: otto colpi a tempo e si calcola il ritardo dell'apparecchio
 let ALL=null;

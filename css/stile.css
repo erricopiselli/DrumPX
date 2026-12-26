@@ -84,7 +84,7 @@ input[type=range]{accent-color:var(--rosso);width:100%;height:36px}
 .libero{padding:26px 16px 0}.libero h2,.camerino h2,.diario h2{font-size:22px;margin-bottom:12px}
 #lib{display:grid;gap:14px}.velo-cit{display:flex;align-items:center;justify-content:space-between;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:10px 12px;text-align:center}.velo-cit b{font:400 32px/1 var(--tit);display:block}.velo-cit span{font-size:14px}
 .fila{display:flex;gap:7px;flex-wrap:wrap}
-.comeSuoni{display:flex;width:calc(100% - 32px);align-items:center;gap:10px;padding:14px 4px;margin-top:18px;border-top:3px solid var(--ink);text-align:left}.comeSuoni span{flex:1}.comeSuoni u{font-weight:600}
+.comeSuoni{display:flex;width:calc(100% - 32px);align-items:center;gap:10px;padding:14px 4px;margin-top:0;border-bottom:2px solid #e4d8b5;text-align:left}.comeSuoni span{flex:1}.comeSuoni u{font-weight:600}
 
 /* palco */
 .palco{position:fixed;inset:0;background:var(--ink);color:#fff;display:flex;flex-direction:column;padding:var(--sa) var(--sr) var(--sb) var(--sl);user-select:none;-webkit-user-select:none;touch-action:none}
@@ -161,3 +161,6 @@ input[type=range]{accent-color:var(--rosso);width:100%;height:36px}
 .conVideo .banda{grid-template-rows:auto minmax(0,1fr)}#riall{order:-1;font-size:13.500px;font-weight:600;color:#c3cdf0;padding:4px 12px;text-align:center}
 .foglio-p.mie{background:#7ea2ff}
 .mie .biglietti{width:100%;max-width:none}
+.punto{width:min(100%,420px);background:var(--carta);border:3px solid var(--ink);border-radius:18px;padding:14px;display:grid;gap:10px}.punto>b{font:400 20px/1.1 var(--tit)}.punto canvas{width:100%;height:104px;display:block;background:#fff;border-radius:10px}.punto small{font-size:14px;font-weight:600;color:#6b5f45}
+.passi-v{display:inline-flex;gap:3px;margin:0 3px}.passi-v i{width:9px;height:9px;border-radius:50%;background:#46548a}.passi-v .si{background:var(--verde)}.passi-v .ora{background:var(--giallo)}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;font:400 clamp(28px,8vw,46px)/1.1 var(--tit);color:var(--giallo);background:rgba(23,32,58,.82)}

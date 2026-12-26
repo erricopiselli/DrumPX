@@ -84,6 +84,9 @@ class Partita{
     let stelle=pct>=92?3:pct>=75?2:pct>=50?1:0;
     // se un pezzo intero manca all'appello, le altre stelle aspettano
     if(this.ingresso!=='mic'&&Object.values(per).some(x=>x.n>=4&&x.ok<x.n*.4))stelle=Math.min(1,stelle);
-    return {pct,stelle,per,med,quanti:D.length,ok:this.ok,bene:this.bene,perse:N-this.ok-this.bene,extra:this.extra,punti:this.punti,combo:this.max,n:N};
+    // le due battute con più errori
+    let duro=null;const B={};for(const n of this.note){const b=Math.floor(n.b/this.num+1e-6),x=B[b]||(B[b]={n:0,e:0});x.n++;if(n.q==='persa'||!n.q)x.e++;}
+    for(let b=this.da;b+2<=this.a;b++){const x=B[b]||{n:0,e:0},y=B[b+1]||{n:0,e:0},e=x.e+y.e,n=x.n+y.n;if(e>=2&&e>=n*.2&&(!duro||e/n>duro.e/duro.n+1e-9))duro={da:b,a:b+2,e,n};}
+    return {duro:this.a-this.da>2?duro:null,pct,stelle,per,med,quanti:D.length,ok:this.ok,bene:this.bene,perse:N-this.ok-this.bene,extra:this.extra,punti:this.punti,combo:this.max,n:N};
   }
 }
